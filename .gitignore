@@ -1,6 +1,9 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
+# PyCharm
+.idea/
+*.iml
 *$py.class
 
 # C extensions
