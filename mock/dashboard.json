@@ -1,0 +1,1030 @@
+{
+  "meta": {
+    "now": "2026-03-18 15:00:00",
+    "weather": {
+      "wind": "西北风",
+      "temp": 18,
+      "humidity": 40
+    }
+  },
+  "navigation": [
+    {
+      "id": "eco",
+      "name": "综合生态",
+      "active": true
+    },
+    {
+      "id": "safe",
+      "name": "可视化安全管理",
+      "active": false
+    },
+    {
+      "id": "product",
+      "name": "产品经营管理",
+      "active": false
+    },
+    {
+      "id": "energy",
+      "name": "应用能源管理",
+      "active": false
+    },
+    {
+      "id": "equipment",
+      "name": "设备智能管理",
+      "active": false
+    },
+    {
+      "id": "ai",
+      "name": "AI巡检机械块",
+      "active": false
+    }
+  ],
+  "shared": {
+    "leftImageTitle": "大型设备监控",
+    "leftImages": [
+      {
+        "src": "assets/factory_top.png",
+        "alt": "厂区俯视图"
+      },
+      {
+        "src": "assets/factory_bottom.png",
+        "alt": "厂区侧视图"
+      }
+    ],
+    "hazards": [
+      {
+        "name": "液氧储槽基础温度",
+        "value": -15.9,
+        "color": "#ffbf39"
+      },
+      {
+        "name": "液氧储槽夹层底板温度",
+        "value": -102.3,
+        "color": "#ff9e4d"
+      },
+      {
+        "name": "液氧储槽内胆上部温度①",
+        "value": -148.7,
+        "color": "#f58ad8"
+      },
+      {
+        "name": "液氧储槽内胆上部温度②",
+        "value": -179.4,
+        "color": "#67dcff"
+      },
+      {
+        "name": "液氧储槽顶部压力",
+        "value": 30.05,
+        "color": "#2de0a7"
+      },
+      {
+        "name": "液氧储槽体积",
+        "value": 321.57,
+        "color": "#7f9cff"
+      }
+    ],
+    "gasRows": [
+      [
+        "1",
+        "氩馏分",
+        "8.87"
+      ],
+      [
+        "2",
+        "氩中氧",
+        "1.94"
+      ],
+      [
+        "3",
+        "氩中氮",
+        "0.73"
+      ],
+      [
+        "4",
+        "产品氧",
+        "5.82"
+      ]
+    ]
+  },
+  "pages": {
+    "eco": {
+      "scene": "assets/scene_eco.png",
+      "centerLeft": [
+        {
+          "type": "overview-kpi",
+          "title": "厂区概况",
+          "items": [
+            {
+              "value": 200,
+              "label": "运转设备数量",
+              "accent": "#b98cff"
+            },
+            {
+              "value": 475892,
+              "label": "氧总产量",
+              "accent": "#73c6ff"
+            },
+            {
+              "value": 818992,
+              "label": "氮总产量",
+              "accent": "#ff9ad1"
+            }
+          ]
+        },
+        {
+          "type": "total-output",
+          "title": "总产量",
+          "total": 1299175,
+          "unit": "总产量",
+          "items": [
+            {
+              "name": "氧气",
+              "value": 475891.84,
+              "color": "#24d4ff"
+            },
+            {
+              "name": "氮气",
+              "value": 818991.44,
+              "color": "#33e894"
+            },
+            {
+              "name": "氩气",
+              "value": 4291.7,
+              "color": "#d7efff"
+            }
+          ]
+        },
+        {
+          "type": "rare-gas",
+          "title": "稀有气体总产量",
+          "items": [
+            {
+              "name": "氪氙槽1",
+              "value": -7.36,
+              "percent": 10,
+              "color": "#2de0a7"
+            },
+            {
+              "name": "氪氙槽2",
+              "value": 965.53,
+              "percent": 90,
+              "color": "#f3b337"
+            }
+          ]
+        },
+        {
+          "type": "shipment-bars",
+          "title": "送出量",
+          "labels": [
+            "氧气",
+            "高压氮气",
+            "中压氮气"
+          ],
+          "values": [
+            30895.16,
+            20700.17,
+            20700.17
+          ],
+          "colors": [
+            "#8b7cff",
+            "#2de0a7",
+            "#48a2ff"
+          ]
+        }
+      ],
+      "rightPanels": [
+        {
+          "type": "status-table",
+          "title": "设备运载情况",
+          "legend": [
+            "正常",
+            "异常"
+          ],
+          "columns": [
+            "序号",
+            "数据项",
+            "数值"
+          ],
+          "className": "stretch-table",
+          "rows": [
+            [
+              "1",
+              "运转设备数量",
+              "200"
+            ],
+            [
+              "2",
+              "氧总产量",
+              "475892"
+            ],
+            [
+              "3",
+              "氮总产量",
+              "818992"
+            ]
+          ]
+        },
+        {
+          "type": "status-table",
+          "title": "气体检测",
+          "legend": [
+            "正常",
+            "异常"
+          ],
+          "columns": [
+            "序号",
+            "气体名称",
+            "数值"
+          ],
+          "className": "stretch-table",
+          "rows": [
+            [
+              "1",
+              "氩馏分",
+              "8.87"
+            ],
+            [
+              "2",
+              "氩中氧",
+              "1.94"
+            ],
+            [
+              "3",
+              "氩中氮",
+              "0.73"
+            ],
+            [
+              "4",
+              "产品氧",
+              "5.82"
+            ]
+          ]
+        }
+      ],
+      "layout": "eco-optimized"
+    },
+    "safe": {
+      "scene": "assets/scene_safe.png",
+      "centerLeft": [
+        {
+          "type": "today-grid",
+          "title": "今日生产",
+          "items": [
+            {
+              "name": "能源",
+              "value": 75
+            },
+            {
+              "name": "能源",
+              "value": 1
+            },
+            {
+              "name": "能源",
+              "value": 75
+            },
+            {
+              "name": "能源",
+              "value": 1
+            },
+            {
+              "name": "能源",
+              "value": 75
+            },
+            {
+              "name": "能源",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "type": "icon-metrics",
+          "title": "能源电力数据",
+          "big": [
+            {
+              "name": "空压机",
+              "value": 455,
+              "icon": "◔",
+              "color": "#28d5ff"
+            },
+            {
+              "name": "高压氮压机",
+              "value": 10,
+              "icon": "◕",
+              "color": "#4ff0b9"
+            },
+            {
+              "name": "氧压机",
+              "value": 455,
+              "icon": "⬢",
+              "color": "#29ddff"
+            },
+            {
+              "name": "低压氮压机",
+              "value": 10,
+              "icon": "◎",
+              "color": "#4ff0b9"
+            }
+          ]
+        },
+        {
+          "type": "status-table",
+          "title": "设备监测",
+          "legend": [
+            "正常",
+            "异常"
+          ],
+          "rows": [
+            [
+              "1",
+              "数据量数",
+              "2336"
+            ],
+            [
+              "2",
+              "数据量数",
+              "11254"
+            ],
+            [
+              "3",
+              "数据量数",
+              "11786"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ]
+          ]
+        }
+      ],
+      "rightPanels": [
+        {
+          "type": "bar-chart",
+          "title": "总生产力",
+          "labels": [
+            "能源",
+            "能源",
+            "能源",
+            "能源",
+            "能源",
+            "能源"
+          ],
+          "valuesA": [
+            20,
+            32,
+            48,
+            10,
+            39,
+            28
+          ],
+          "valuesB": [
+            38,
+            50,
+            56,
+            22,
+            46,
+            43
+          ]
+        },
+        {
+          "type": "status-table",
+          "title": "能源动态监控",
+          "legend": [
+            "正常",
+            "异常"
+          ],
+          "rows": [
+            [
+              "1",
+              "数据量数",
+              "2336"
+            ],
+            [
+              "2",
+              "数据量数",
+              "11254"
+            ],
+            [
+              "3",
+              "数据量数",
+              "11786"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ]
+          ]
+        },
+        {
+          "type": "area-compare",
+          "title": "生产进度监控",
+          "labels": [
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ],
+          "series": [
+            {
+              "name": "氧气",
+              "color": "#2adfff",
+              "values": [
+                220,
+                280,
+                340,
+                390,
+                320,
+                180
+              ]
+            },
+            {
+              "name": "氮气",
+              "color": "#2df0aa",
+              "values": [
+                300,
+                380,
+                360,
+                460,
+                500,
+                260
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "product": {
+      "scene": "assets/scene_product.png",
+      "centerLeft": [
+        {
+          "type": "today-grid",
+          "title": "今日生产",
+          "items": [
+            {
+              "name": "能源",
+              "value": 75
+            },
+            {
+              "name": "能源",
+              "value": 1
+            },
+            {
+              "name": "能源",
+              "value": 75
+            },
+            {
+              "name": "能源",
+              "value": 1
+            },
+            {
+              "name": "能源",
+              "value": 75
+            },
+            {
+              "name": "能源",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "type": "delivery-cards",
+          "title": "送出数据",
+          "cards": [
+            {
+              "name": "压力",
+              "value": 2686,
+              "sub": "压力",
+              "color": "#1fdfff"
+            },
+            {
+              "name": "压力",
+              "value": 282,
+              "sub": "压力",
+              "color": "#2b8bff"
+            },
+            {
+              "name": "温度",
+              "value": 282,
+              "sub": "温度",
+              "color": "#f6a726"
+            }
+          ],
+          "mini": [
+            {
+              "name": "压力1",
+              "value": 92
+            },
+            {
+              "name": "压力2",
+              "value": 120
+            },
+            {
+              "name": "压力3",
+              "value": 30
+            }
+          ]
+        },
+        {
+          "type": "area-compare",
+          "title": "生产计划",
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "series": [
+            {
+              "name": "氧气",
+              "color": "#2de5ff",
+              "values": [
+                260,
+                240,
+                250,
+                260,
+                410,
+                520
+              ]
+            },
+            {
+              "name": "氮气",
+              "color": "#f5d53d",
+              "values": [
+                140,
+                180,
+                220,
+                200,
+                290,
+                350
+              ]
+            }
+          ]
+        }
+      ],
+      "rightPanels": [
+        {
+          "type": "multi-line",
+          "title": "总生产力",
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "series": [
+            {
+              "name": "氧气",
+              "color": "#f1ce46",
+              "values": [
+                30,
+                60,
+                100,
+                100,
+                100,
+                180
+              ]
+            },
+            {
+              "name": "氮气",
+              "color": "#28dfff",
+              "values": [
+                10,
+                110,
+                180,
+                240,
+                330,
+                380
+              ]
+            },
+            {
+              "name": "氧气",
+              "color": "#9054ff",
+              "values": [
+                80,
+                120,
+                140,
+                200,
+                250,
+                300
+              ]
+            },
+            {
+              "name": "氮气",
+              "color": "#58f0ae",
+              "values": [
+                40,
+                140,
+                200,
+                260,
+                330,
+                340
+              ]
+            },
+            {
+              "name": "氧气",
+              "color": "#d9dce1",
+              "values": [
+                220,
+                290,
+                290,
+                290,
+                340,
+                330
+              ]
+            }
+          ]
+        },
+        {
+          "type": "status-table",
+          "title": "提取率",
+          "rows": [
+            [
+              "1",
+              "数据量数",
+              "2336"
+            ],
+            [
+              "2",
+              "数据量数",
+              "11254"
+            ],
+            [
+              "3",
+              "数据量数",
+              "11786"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ]
+          ]
+        },
+        {
+          "type": "step-bars",
+          "title": "重中氧含量",
+          "labels": [
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ],
+          "series": [
+            {
+              "name": "氧气",
+              "color": "#27dcff",
+              "values": [
+                430,
+                310,
+                520,
+                380,
+                290,
+                460
+              ]
+            },
+            {
+              "name": "氮气",
+              "color": "#f0d53f",
+              "values": [
+                700,
+                520,
+                620,
+                740,
+                560,
+                650
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "energy": {
+      "scene": "assets/scene_energy.png",
+      "centerLeft": [
+        {
+          "type": "operation-radial",
+          "title": "设备运行数据",
+          "items": [
+            {
+              "name": "名称",
+              "value": 40,
+              "color": "#ff7f7f"
+            },
+            {
+              "name": "名称",
+              "value": 40,
+              "color": "#f0c83f"
+            },
+            {
+              "name": "名称",
+              "value": 40,
+              "color": "#2de5ff"
+            },
+            {
+              "name": "名称",
+              "value": 40,
+              "color": "#238dff"
+            },
+            {
+              "name": "名称",
+              "value": 40,
+              "color": "#0fe0ca"
+            },
+            {
+              "name": "名称",
+              "value": 40,
+              "color": "#0f3dff"
+            }
+          ]
+        },
+        {
+          "type": "power-days",
+          "title": "设备运行天数",
+          "cards": [
+            {
+              "name": "低压氧",
+              "value": 3098,
+              "unit": "kw",
+              "color": "#43deff"
+            },
+            {
+              "name": "中压氧",
+              "value": 3098,
+              "unit": "kw",
+              "color": "#6ec5ff"
+            },
+            {
+              "name": "循环氧",
+              "value": 3098,
+              "unit": "kw",
+              "color": "#e4ec54"
+            }
+          ],
+          "list": [
+            "空压机",
+            "纯化系统",
+            "工艺水泵房",
+            "分馏塔系统",
+            "压缩机系统",
+            "管网及调阀",
+            "设备巡检",
+            "特殊作业",
+            "暂停"
+          ]
+        },
+        {
+          "type": "status-table",
+          "title": "特种设备",
+          "rows": [
+            [
+              "1",
+              "数据量数",
+              "2336"
+            ],
+            [
+              "2",
+              "数据量数",
+              "11254"
+            ],
+            [
+              "3",
+              "数据量数",
+              "11786"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "5",
+              "数据量数",
+              "56"
+            ],
+            [
+              "6",
+              "数据量数",
+              "56"
+            ],
+            [
+              "7",
+              "数据量数",
+              "56"
+            ],
+            [
+              "8",
+              "数据量数",
+              "56"
+            ],
+            [
+              "9",
+              "数据量数",
+              "56"
+            ]
+          ]
+        }
+      ],
+      "sceneOverlay": {
+        "floors": [
+          {
+            "name": "工艺水泵房",
+            "level": "1层"
+          },
+          {
+            "name": "新工艺水泵房",
+            "level": "2层"
+          },
+          {
+            "name": "氧氮氩调压室",
+            "level": "3层"
+          },
+          {
+            "name": "分子吸附器",
+            "level": "3层"
+          }
+        ]
+      },
+      "rightPanels": [
+        {
+          "type": "calendar-summary",
+          "title": "日修｜月修",
+          "total": 3025,
+          "items": [
+            {
+              "name": "完成数",
+              "value": 256,
+              "color": "#19dbff"
+            },
+            {
+              "name": "完成率",
+              "value": 256,
+              "color": "#21df89"
+            },
+            {
+              "name": "未完成数",
+              "value": 256,
+              "color": "#ff6f45"
+            }
+          ]
+        },
+        {
+          "type": "status-table",
+          "title": "设备统计数据",
+          "rows": [
+            [
+              "1",
+              "数据量数",
+              "2336"
+            ],
+            [
+              "2",
+              "数据量数",
+              "11254"
+            ],
+            [
+              "3",
+              "数据量数",
+              "11786"
+            ],
+            [
+              "4",
+              "数据量数",
+              "56"
+            ],
+            [
+              "5",
+              "数据量数",
+              "56"
+            ],
+            [
+              "6",
+              "数据量数",
+              "56"
+            ],
+            [
+              "7",
+              "数据量数",
+              "56"
+            ],
+            [
+              "8",
+              "数据量数",
+              "56"
+            ],
+            [
+              "9",
+              "数据量数",
+              "56"
+            ],
+            [
+              "10",
+              "数据量数",
+              "56"
+            ],
+            [
+              "11",
+              "数据量数",
+              "56"
+            ],
+            [
+              "12",
+              "数据量数",
+              "56"
+            ],
+            [
+              "13",
+              "数据量数",
+              "56"
+            ],
+            [
+              "14",
+              "数据量数",
+              "56"
+            ],
+            [
+              "15",
+              "数据量数",
+              "56"
+            ]
+          ]
+        }
+      ]
+    },
+    "equipment": {
+      "type": "gallery",
+      "leftTitle": "大型设备监控",
+      "tabs": [
+        "设备1",
+        "设备2",
+        "设备3",
+        "设备4"
+      ],
+      "images": [
+        "assets/gallery_left_top.png",
+        "assets/gallery_left_bottom.png",
+        "assets/gallery_mid1.png",
+        "assets/gallery_mid2.png",
+        "assets/gallery_mid3.png",
+        "assets/gallery_right.png"
+      ]
+    },
+    "ai": {
+      "type": "dual-gallery",
+      "leftTitle": "巡检机器人A1",
+      "rightTitle": "巡检机器人A2",
+      "tabs": [
+        "镜像1",
+        "镜像2",
+        "镜像3",
+        "镜像4"
+      ],
+      "images": [
+        "assets/gallery_left_top.png",
+        "assets/gallery_left_bottom.png",
+        "assets/gallery_mid1.png",
+        "assets/gallery_mid2.png",
+        "assets/gallery_mid3.png",
+        "assets/gallery_right.png"
+      ]
+    }
+  }
+}
