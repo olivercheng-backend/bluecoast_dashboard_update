@@ -1187,9 +1187,216 @@
     // Unity 内部右上角切换按钮，按 1920x1080 设计稿估算的位置
     // 后面如果点不准，只需要微调这两个比例
     const UNITY_SWITCH_POINT = {
-        nx: 1868 / 1920,   // 横向比例
-        ny: 56 / 1080      // 纵向比例
+      nx: 0.741324, ny: 0.028906
     };
+    const UNITY_DESIGN_SIZE = { width: 1920, height: 1080 };
+
+window.__unityDebug = {
+    enabled: false,
+    revealTop: false,
+    lastPoint: null
+};
+
+function getUnityCtx() {
+    const iframe = document.querySelector('.scene-panel.unity-scene .scene-frame');
+    if (!iframe || !iframe.contentWindow) return null;
+
+    const win = iframe.contentWindow;
+    const doc = win.document;
+    const container = doc.querySelector('#unity-container');
+    const canvas = doc.querySelector('#unity-canvas');
+
+    if (!container || !canvas) return null;
+
+    return { iframe, win, doc, container, canvas };
+}
+
+function ensureUnityDebugHud() {
+    let hud = document.getElementById('unity-debug-hud');
+    if (hud) return hud;
+
+    hud = document.createElement('div');
+    hud.id = 'unity-debug-hud';
+    hud.style.cssText = `
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 99999;
+        min-width: 320px;
+        padding: 10px 12px;
+        background: rgba(2, 12, 30, 0.94);
+        border: 1px solid rgba(76, 186, 255, 0.35);
+        color: #dff6ff;
+        font: 12px/1.6 Consolas, "Microsoft YaHei", monospace;
+        white-space: pre-wrap;
+        box-shadow: 0 0 12px rgba(0,0,0,.35);
+        display: none;
+    `;
+    document.body.appendChild(hud);
+    return hud;
+}
+
+function setUnityDebugHud(text, show = true) {
+    const hud = ensureUnityDebugHud();
+    hud.textContent = text;
+    hud.style.display = show ? 'block' : 'none';
+}
+
+function updateUnityHoverInfo(e) {
+    if (!window.__unityDebug.enabled) return;
+
+    const ctx = getUnityCtx();
+    if (!ctx) return;
+
+    const rect = ctx.canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const ux = nx * UNITY_DESIGN_SIZE.width;
+    const uy = ny * UNITY_DESIGN_SIZE.height;
+
+    const last = window.__unityDebug.lastPoint;
+
+    setUnityDebugHud(
+`Unity 调试：已开启
+F9：临时显示 Unity 顶部
+在 Unity 区域内移动鼠标，可实时看设计坐标
+在 Unity 区域内点击，可记录当前点位
+
+当前设计坐标:
+x = ${ux.toFixed(1)}
+y = ${uy.toFixed(1)}
+
+当前归一化:
+nx = ${nx.toFixed(6)}
+ny = ${ny.toFixed(6)}
+
+${last
+? `最近一次取点:
+x = ${last.ux.toFixed(1)}, y = ${last.uy.toFixed(1)}
+nx = ${last.nx.toFixed(6)}, ny = ${last.ny.toFixed(6)}`
+: '最近一次取点: 暂无'}`
+    );
+}
+
+function recordUnityPoint(e) {
+    if (!window.__unityDebug.enabled) return;
+
+    const ctx = getUnityCtx();
+    if (!ctx) return;
+
+    const rect = ctx.canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const ux = nx * UNITY_DESIGN_SIZE.width;
+    const uy = ny * UNITY_DESIGN_SIZE.height;
+
+    window.__unityDebug.lastPoint = { nx, ny, ux, uy };
+
+    const snippet = `const UNITY_SWITCH_POINT = { nx: ${nx.toFixed(6)}, ny: ${ny.toFixed(6)} };`;
+
+    navigator.clipboard?.writeText(snippet).catch(() => {});
+
+    setUnityDebugHud(
+`已取点，并复制到剪贴板
+
+设计坐标:
+x = ${ux.toFixed(1)}
+y = ${uy.toFixed(1)}
+
+归一化:
+nx = ${nx.toFixed(6)}
+ny = ${ny.toFixed(6)}
+
+把下面这行替换掉原来的 UNITY_SWITCH_POINT：
+${snippet}`
+    );
+}
+
+function bindUnityDebugEvents() {
+    const ctx = getUnityCtx();
+    if (!ctx) return false;
+
+    const { canvas } = ctx;
+    if (canvas.dataset.debugBound === '1') return true;
+
+    canvas.dataset.debugBound = '1';
+
+    canvas.addEventListener('mousemove', updateUnityHoverInfo, true);
+    canvas.addEventListener('click', recordUnityPoint, true);
+
+    return true;
+}
+
+let unityDebugBootTimer = null;
+function bootUnityDebugBridge() {
+    clearInterval(unityDebugBootTimer);
+
+    let count = 0;
+    unityDebugBootTimer = setInterval(() => {
+        count += 1;
+        const ok = bindUnityDebugEvents();
+        if (ok || count >= 20) {
+            clearInterval(unityDebugBootTimer);
+        }
+    }, 300);
+}
+
+function toggleUnityRevealTop() {
+    const ctx = getUnityCtx();
+    if (!ctx) {
+        setUnityDebugHud('还没拿到 Unity iframe / canvas，等 1~2 秒再试');
+        return;
+    }
+
+    const { container } = ctx;
+
+    if (!container.dataset.originTop) {
+        container.dataset.originTop = getComputedStyle(container).top;
+    }
+
+    const next = !window.__unityDebug.revealTop;
+    window.__unityDebug.revealTop = next;
+
+    if (next) {
+        container.style.setProperty('top', '0px', 'important');
+        setUnityDebugHud(
+`已临时显示 Unity 顶部
+现在去点内层右上角齿轮
+点击后 HUD 会记录精确点位
+再按 F9 恢复裁切`
+        );
+    } else {
+        container.style.setProperty('top', container.dataset.originTop, 'important');
+        setUnityDebugHud('已恢复当前裁切位置');
+    }
+}
+
+document.addEventListener('keydown', (e) => {
+    // F8：开关调试面板
+    if (e.key === 'F8') {
+        e.preventDefault();
+
+        window.__unityDebug.enabled = !window.__unityDebug.enabled;
+
+        if (window.__unityDebug.enabled) {
+            setUnityDebugHud(
+`按下F8 Unity 调试已开启
+F9：临时显示 / 恢复 Unity 顶部
+然后直接去点内层右上角齿轮取点`
+            );
+            bootUnityDebugBridge();
+        } else {
+            setUnityDebugHud('', false);
+        }
+        return;
+    }
+
+    // F9：切换是否显示 Unity 顶部
+    if (e.key === 'F9') {
+        e.preventDefault();
+        toggleUnityRevealTop();
+    }
+});
 
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
@@ -1205,84 +1412,89 @@ function dispatchUnityCanvasClick(nx, ny) {
     if (!canvas) return false;
 
     const rect = canvas.getBoundingClientRect();
-
-    // 把“设计稿里的按钮位置”换算成当前 canvas 实际坐标
     const clientX = rect.left + rect.width * nx;
     const clientY = rect.top + rect.height * ny;
 
-    // 先派发 PointerEvent，再补 MouseEvent，兼容一点
+    const common = {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clientX,
+        clientY,
+        button: 0
+    };
+
+    // 让 canvas 先拿到焦点
+    canvas.tabIndex = 1;
+    if (typeof canvas.focus === 'function') {
+        canvas.focus();
+    }
+
+    // 先 move，再 down/up，尽量模拟真人点击路径
     if (typeof win.PointerEvent === 'function') {
-        canvas.dispatchEvent(new win.PointerEvent('pointerdown', {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
+        canvas.dispatchEvent(new win.PointerEvent('pointermove', {
+            ...common,
             pointerId: 1,
             pointerType: 'mouse',
             isPrimary: true,
-            button: 0,
-            buttons: 1,
-            clientX,
-            clientY
+            buttons: 0
+        }));
+
+        canvas.dispatchEvent(new win.PointerEvent('pointerdown', {
+            ...common,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            buttons: 1
         }));
 
         canvas.dispatchEvent(new win.PointerEvent('pointerup', {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
+            ...common,
             pointerId: 1,
             pointerType: 'mouse',
             isPrimary: true,
-            button: 0,
-            buttons: 0,
-            clientX,
-            clientY
+            buttons: 0
         }));
     }
 
+    canvas.dispatchEvent(new win.MouseEvent('mousemove', {
+        ...common,
+        buttons: 0
+    }));
+
     canvas.dispatchEvent(new win.MouseEvent('mousedown', {
-        bubbles: true,
-        cancelable: true,
-        clientX,
-        clientY,
-        button: 0,
+        ...common,
         buttons: 1
     }));
 
     canvas.dispatchEvent(new win.MouseEvent('mouseup', {
-        bubbles: true,
-        cancelable: true,
-        clientX,
-        clientY,
-        button: 0,
+        ...common,
         buttons: 0
     }));
 
     canvas.dispatchEvent(new win.MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        clientX,
-        clientY,
-        button: 0,
+        ...common,
         buttons: 0
     }));
 
     return true;
 }
 
-async function triggerUnitySwitchFromOuterGear() {
-    // 只在综合生态页生效
-    if (state.activeTab !== 'eco') return false;
+    async function triggerUnitySwitchFromOuterGear(point = UNITY_SWITCH_POINT) {
+        if (state.activeTab !== 'eco') return false;
 
-    // Unity 可能还在加载，给它一点重试时间
-    for (let i = 0; i < 8; i++) {
-        const ok = dispatchUnityCanvasClick(UNITY_SWITCH_POINT.nx, UNITY_SWITCH_POINT.ny);
-        if (ok) return true;
-        await sleep(200);
+        // 只在 F9 露顶状态下执行
+        if (!window.__unityDebug.revealTop) {
+            console.warn('当前不是 F9 露顶状态，不执行模拟点击');
+            return false;
+        }
+
+        // 给 F9 布局变化一点点稳定时间
+        await sleep(40);
+
+        return dispatchUnityCanvasClick(point.nx, point.ny);
     }
 
-    console.warn('Unity 切换按钮未触发：iframe 或 canvas 还没准备好');
-    return false;
-}
     // 获取当前时间的格式化字符串
     function getCurrentTime() {
         const now = new Date();
@@ -1775,14 +1987,33 @@ function formatOverviewMetric(item) {
             });
         });
 
+        // Unity切换按钮事件绑定
+
         const gearBtn = document.querySelector('[data-action="unity-switch"]');
-        if (gearBtn) {
-            gearBtn.addEventListener('click', async () => {
-                await triggerUnitySwitchFromOuterGear();
-            });
+if (gearBtn) {
+    gearBtn.addEventListener('click', async () => {
+        // 你现在已经确认固定坐标是对的，就锁死用它
+        const point = UNITY_SWITCH_POINT;
+
+        // 必须先按 F9，把 Unity 顶部露出来
+        if (!window.__unityDebug.revealTop) {
+            console.warn('请先按 F9，把 Unity 顶部露出来后再点右上角齿轮');
+            return;
+        }
+
+        console.log('当前固定点击坐标 point =', point);
+
+        // 给 F9 切换后的布局一点点时间稳定
+        await sleep(60);
+
+        await triggerUnitySwitchFromOuterGear(point);
+    });
+}
+
+        if (state.activeTab === 'eco') {
+            bootUnityDebugBridge();
         }
     }
-
     async function loadDashboard() {
         const res = await fetch('/api/dashboard?t=' + Date.now());
         const data = await res.json();
