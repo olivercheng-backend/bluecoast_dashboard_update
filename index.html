@@ -1183,17 +1183,259 @@
 
 <script>
     const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
-    const state = {data: null, activeTab: 'eco'};
+    // const state = {data: null, activeTab: 'eco'};
+    const state = {
+    data: null,
+    activeTab: 'eco',
+    unityReady: false
+};
     // Unity 内部右上角切换按钮，按 1920x1080 设计稿估算的位置
     // 后面如果点不准，只需要微调这两个比例
     const UNITY_SWITCH_POINT = {
-        nx: 1868 / 1920,   // 横向比例
-        ny: 56 / 1080      // 纵向比例
+       nx: 0.741324, ny: 0.028906
     };
+    // Unity 设计稿尺寸，所有坐标都基于这个尺寸进行换算
+    const UNITY_DESIGN_SIZE = { width: 1920, height: 1080 };
+
+window.__unityDebug = {
+    enabled: false,
+    revealTop: false,
+    lastPoint: null
+};
+
+function getUnityCtx() {
+    const iframe = document.querySelector('.scene-panel.unity-scene .scene-frame');
+    if (!iframe || !iframe.contentWindow) return null;
+
+    const win = iframe.contentWindow;
+    const doc = win.document;
+    const container = doc.querySelector('#unity-container');
+    const canvas = doc.querySelector('#unity-canvas');
+
+    if (!container || !canvas) return null;
+
+    return { iframe, win, doc, container, canvas };
+}
+
+function ensureUnityDebugHud() {
+    let hud = document.getElementById('unity-debug-hud');
+    if (hud) return hud;
+
+    hud = document.createElement('div');
+    hud.id = 'unity-debug-hud';
+    hud.style.cssText = `
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 99999;
+        min-width: 320px;
+        padding: 10px 12px;
+        background: rgba(2, 12, 30, 0.94);
+        border: 1px solid rgba(76, 186, 255, 0.35);
+        color: #dff6ff;
+        font: 12px/1.6 Consolas, "Microsoft YaHei", monospace;
+        white-space: pre-wrap;
+        box-shadow: 0 0 12px rgba(0,0,0,.35);
+        display: none;
+    `;
+    document.body.appendChild(hud);
+    return hud;
+}
+
+function setUnityDebugHud(text, show = true) {
+    const hud = ensureUnityDebugHud();
+    hud.textContent = text;
+    hud.style.display = show ? 'block' : 'none';
+}
+
+function updateUnityHoverInfo(e) {
+    if (!window.__unityDebug.enabled) return;
+
+    const ctx = getUnityCtx();
+    if (!ctx) return;
+
+    const rect = ctx.canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const ux = nx * UNITY_DESIGN_SIZE.width;
+    const uy = ny * UNITY_DESIGN_SIZE.height;
+
+    const last = window.__unityDebug.lastPoint;
+
+    setUnityDebugHud(
+`Unity 调试：已开启
+F9：临时显示 Unity 顶部
+在 Unity 区域内移动鼠标，可实时看设计坐标
+在 Unity 区域内点击，可记录当前点位
+
+当前设计坐标:
+x = ${ux.toFixed(1)}
+y = ${uy.toFixed(1)}
+
+当前归一化:
+nx = ${nx.toFixed(6)}
+ny = ${ny.toFixed(6)}
+
+${last
+? `最近一次取点:
+x = ${last.ux.toFixed(1)}, y = ${last.uy.toFixed(1)}
+nx = ${last.nx.toFixed(6)}, ny = ${last.ny.toFixed(6)}`
+: '最近一次取点: 暂无'}`
+    );
+}
+
+function recordUnityPoint(e) {
+    if (!window.__unityDebug.enabled) return;
+
+    const ctx = getUnityCtx();
+    if (!ctx) return;
+
+    const rect = ctx.canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const ux = nx * UNITY_DESIGN_SIZE.width;
+    const uy = ny * UNITY_DESIGN_SIZE.height;
+
+    window.__unityDebug.lastPoint = { nx, ny, ux, uy };
+
+    const snippet = `const UNITY_SWITCH_POINT = { nx: ${nx.toFixed(6)}, ny: ${ny.toFixed(6)} };`;
+
+    navigator.clipboard?.writeText(snippet).catch(() => {});
+
+    setUnityDebugHud(
+`已取点，并复制到剪贴板
+
+设计坐标:
+x = ${ux.toFixed(1)}
+y = ${uy.toFixed(1)}
+
+归一化:
+nx = ${nx.toFixed(6)}
+ny = ${ny.toFixed(6)}
+
+把下面这行替换掉原来的 UNITY_SWITCH_POINT：
+${snippet}`
+    );
+}
+
+function bindUnityDebugEvents() {
+    const ctx = getUnityCtx();
+    if (!ctx) return false;
+
+    const { canvas } = ctx;
+    if (canvas.dataset.debugBound === '1') return true;
+
+    canvas.dataset.debugBound = '1';
+
+    canvas.addEventListener('mousemove', updateUnityHoverInfo, true);
+    canvas.addEventListener('click', recordUnityPoint, true);
+
+    return true;
+}
+
+let unityDebugBootTimer = null;
+function bootUnityDebugBridge() {
+    clearInterval(unityDebugBootTimer);
+
+    let count = 0;
+    unityDebugBootTimer = setInterval(() => {
+        count += 1;
+        const ok = bindUnityDebugEvents();
+        if (ok || count >= 20) {
+            clearInterval(unityDebugBootTimer);
+        }
+    }, 300);
+}
+
+function toggleUnityRevealTop() {
+    const ctx = getUnityCtx();
+    if (!ctx) {
+        setUnityDebugHud('还没拿到 Unity iframe / canvas，等 1~2 秒再试');
+        return;
+    }
+
+    const { container } = ctx;
+
+    if (!container.dataset.originTop) {
+        container.dataset.originTop = getComputedStyle(container).top;
+    }
+
+    const next = !window.__unityDebug.revealTop;
+    window.__unityDebug.revealTop = next;
+
+    if (next) {
+        container.style.setProperty('top', '0px', 'important');
+        setUnityDebugHud(
+`已临时显示 Unity 顶部
+现在去点内层右上角齿轮
+点击后 HUD 会记录精确点位
+再按 F9 恢复裁切`
+        );
+    } else {
+        container.style.setProperty('top', container.dataset.originTop, 'important');
+        setUnityDebugHud('已恢复当前裁切位置');
+    }
+}
+
+
+document.addEventListener('keydown', (e) => {
+    // F8：开关调试面板
+    if (e.key === 'F8') {
+        e.preventDefault();
+
+        window.__unityDebug.enabled = !window.__unityDebug.enabled;
+
+        if (window.__unityDebug.enabled) {
+            setUnityDebugHud(
+`Unity 调试已开启
+F9：临时显示 / 恢复 Unity 顶部
+然后直接去点内层右上角齿轮取点`
+            );
+            bootUnityDebugBridge();
+        } else {
+            setUnityDebugHud('', false);
+        }
+        return;
+    }
+
+    // F9：切换是否显示 Unity 顶部
+    if (e.key === 'F9') {
+        e.preventDefault();
+        toggleUnityRevealTop();
+    }
+});
+
+    // 监听来自 Unity 的消息
+    window.addEventListener('message', (e) => {
+    const data = e.data || {};
+
+    if (data.type === 'UNITY_READY') {
+        state.unityReady = true;
+        console.log('[外层] Unity 已就绪');
+    }
+
+    if (data.type === 'UNITY_SWITCH_RESULT') {
+        console.log('[外层] Unity 切视角结果：', data);
+    }
+});
+
 
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
+
+    // 发送消息给 Unity，触发切换视角
+    function postUnitySwitchMessage() {
+    const iframe = document.querySelector('.scene-panel.unity-scene .scene-frame');
+    if (!iframe || !iframe.contentWindow) return false;
+
+    iframe.contentWindow.postMessage(
+        { type: 'UNITY_SWITCH_VIEW' },
+        '*'
+    );
+
+    return true;
+}
 
 function dispatchUnityCanvasClick(nx, ny) {
     const iframe = document.querySelector('.scene-panel.unity-scene .scene-frame');
@@ -1268,21 +1510,27 @@ function dispatchUnityCanvasClick(nx, ny) {
 
     return true;
 }
-
-async function triggerUnitySwitchFromOuterGear() {
-    // 只在综合生态页生效
+// 从外层触发 Unity 切换视角，优先走消息方案，失败再走坐标点击方案
+async function triggerUnitySwitchFromOuterGear(point = UNITY_SWITCH_POINT) {
     if (state.activeTab !== 'eco') return false;
 
-    // Unity 可能还在加载，给它一点重试时间
-    for (let i = 0; i < 8; i++) {
-        const ok = dispatchUnityCanvasClick(UNITY_SWITCH_POINT.nx, UNITY_SWITCH_POINT.ny);
+    // 第一优先级：走 postMessage 正式方案
+    if (state.unityReady) {
+        const ok = postUnitySwitchMessage();
+        if (ok) return true;
+    }
+
+    // 第二优先级：暂时保留旧坐标点击，便于过渡调试
+    for (let i = 0; i < 4; i++) {
+        const ok = dispatchUnityCanvasClick(point.nx, point.ny);
         if (ok) return true;
         await sleep(200);
     }
 
-    console.warn('Unity 切换按钮未触发：iframe 或 canvas 还没准备好');
+    console.warn('Unity 切换未触发：消息和坐标点击都没成功');
     return false;
 }
+
     // 获取当前时间的格式化字符串
     function getCurrentTime() {
         const now = new Date();
@@ -1778,8 +2026,13 @@ function formatOverviewMetric(item) {
         const gearBtn = document.querySelector('[data-action="unity-switch"]');
         if (gearBtn) {
             gearBtn.addEventListener('click', async () => {
-                await triggerUnitySwitchFromOuterGear();
+                const point = window.__unityDebug.lastPoint || UNITY_SWITCH_POINT;
+                await triggerUnitySwitchFromOuterGear(point);
             });
+        }
+
+        if (state.activeTab === 'eco') {
+            bootUnityDebugBridge();
         }
     }
 
