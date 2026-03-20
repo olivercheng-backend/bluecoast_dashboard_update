@@ -163,6 +163,14 @@
             border: 1px solid rgba(76, 186, 255, 0.22);
             font-size: 18px;
             box-shadow: var(--shadow);
+            cursor: pointer;
+            user-select: none;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+        .gear:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 12px rgba(76, 186, 255, 0.28), var(--shadow);
         }
 
         .main.dashboard-mode {
@@ -324,19 +332,38 @@
         .scene-panel {
             position: relative;
             min-height: 640px;
+            height: 100%;
             background-size: cover;
             background-position: center;
             border: 1px solid rgba(53, 169, 255, 0.15);
             box-shadow: var(--shadow);
             overflow: hidden;
+            isolation: isolate;
         }
 
-        .scene-panel::after {
-            content: "";
+        /* Unity 嵌入版：铺满 scene-panel，而不是参与外层撑高 */
+        .scene-frame {
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle at 50% 12%, rgba(195, 228, 255, 0.2), transparent 18%), linear-gradient(180deg, rgba(5, 18, 46, 0.04), rgba(1, 10, 22, 0.2) 82%, rgba(3, 13, 31, 0.45));
-            pointer-events: none;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            border: none;
+            display: block;
+            background: #04112b;
+            z-index: 1;
+        }
+
+        /* Unity 居中铺满 scene-panel */
+        .scene-panel.unity-scene .scene-frame {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+        /* 原来这层遮罩会盖在 Unity 上，单独给 Unity 版关掉 */
+        .scene-panel.unity-scene::after {
+            display: none;
         }
 
         .video-strip {
@@ -1140,8 +1167,13 @@
                 min-height: 560px;
             }
 
+
+
             .tab {
                 min-width: 112px;
+            }
+            .scene-frame {
+                min-height: 560px;
             }
         }
     </style>
@@ -1152,7 +1184,105 @@
 <script>
     const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
     const state = {data: null, activeTab: 'eco'};
+    // Unity 内部右上角切换按钮，按 1920x1080 设计稿估算的位置
+    // 后面如果点不准，只需要微调这两个比例
+    const UNITY_SWITCH_POINT = {
+        nx: 1868 / 1920,   // 横向比例
+        ny: 56 / 1080      // 纵向比例
+    };
 
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+function dispatchUnityCanvasClick(nx, ny) {
+    const iframe = document.querySelector('.scene-panel.unity-scene .scene-frame');
+    if (!iframe || !iframe.contentWindow) return false;
+
+    const win = iframe.contentWindow;
+    const doc = win.document;
+    const canvas = doc.querySelector('#unity-canvas');
+    if (!canvas) return false;
+
+    const rect = canvas.getBoundingClientRect();
+
+    // 把“设计稿里的按钮位置”换算成当前 canvas 实际坐标
+    const clientX = rect.left + rect.width * nx;
+    const clientY = rect.top + rect.height * ny;
+
+    // 先派发 PointerEvent，再补 MouseEvent，兼容一点
+    if (typeof win.PointerEvent === 'function') {
+        canvas.dispatchEvent(new win.PointerEvent('pointerdown', {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons: 1,
+            clientX,
+            clientY
+        }));
+
+        canvas.dispatchEvent(new win.PointerEvent('pointerup', {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons: 0,
+            clientX,
+            clientY
+        }));
+    }
+
+    canvas.dispatchEvent(new win.MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY,
+        button: 0,
+        buttons: 1
+    }));
+
+    canvas.dispatchEvent(new win.MouseEvent('mouseup', {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY,
+        button: 0,
+        buttons: 0
+    }));
+
+    canvas.dispatchEvent(new win.MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY,
+        button: 0,
+        buttons: 0
+    }));
+
+    return true;
+}
+
+async function triggerUnitySwitchFromOuterGear() {
+    // 只在综合生态页生效
+    if (state.activeTab !== 'eco') return false;
+
+    // Unity 可能还在加载，给它一点重试时间
+    for (let i = 0; i < 8; i++) {
+        const ok = dispatchUnityCanvasClick(UNITY_SWITCH_POINT.nx, UNITY_SWITCH_POINT.ny);
+        if (ok) return true;
+        await sleep(200);
+    }
+
+    console.warn('Unity 切换按钮未触发：iframe 或 canvas 还没准备好');
+    return false;
+}
     // 获取当前时间的格式化字符串
     function getCurrentTime() {
         const now = new Date();
@@ -1525,10 +1655,31 @@ function formatOverviewMetric(item) {
             ${renderHazardPanel(shared.hazards)}
             ${renderStatusTable('气体检测', shared.gasRows, null, ['序号', '气体名称', '数值'])}
           </div>
+
           <div class="center-wrap">
-            <div class="center-side stack">${page.centerLeft.map(renderPanel).join('')}</div>
-            <section class="scene-panel" style="background-image:url('${page.scene}')">${renderSceneOverlay(page.sceneOverlay)}</section>
+   <div class="center-side stack">${page.centerLeft.map(renderPanel).join('')}</div>
+            ${
+            state.activeTab === 'eco'
+                ? `
+                    <section class="scene-panel unity-scene">
+                        <iframe
+                            class="scene-frame"
+                            src="./unity-module/index.html"
+                            frameborder="0"
+                            scrolling="no"
+                            allowfullscreen>
+                        </iframe>
+                    </section>
+                    `
+                    : `
+                    <section class="scene-panel" style="background-image:url('${page.scene}')">
+                        ${renderSceneOverlay(page.sceneOverlay)}
+                    </section>
+                    `
+            }
           </div>
+
+
           <div class="right-wrap">
             <div class="${rightStackClass}">${page.rightPanels.map(renderPanel).join('')}</div>
             ${renderVideoStrip()}
@@ -1607,7 +1758,12 @@ function formatOverviewMetric(item) {
           <header class="topbar">
             <div class="brand-wrap"><div class="brand">蓝岸智慧大屏</div></div>
             <div class="tabs">${navigation.map(item => `<div class="tab ${item.id === state.activeTab ? 'active' : ''}" data-tab="${item.id}">${item.name}</div>`).join('')}</div>
-            <div class="meta"><span class="weather-icon">☁️</span><div class="meta-text">${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}</div><div class="gear">⚙️</div></div>
+<!--            <div class="meta"><span class="weather-icon">☁️</span><div class="meta-text">${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}</div><div class="gear">⚙️</div></div>-->
+                    <div class="meta">
+  <span class="weather-icon">☁️</span>
+  <div class="meta-text">${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}</div>
+  <div class="gear" data-action="unity-switch" title="切换Unity视角">⚙️</div>
+</div>
           </header>
           ${renderPage(currentPage, shared)}
         </div>`;
@@ -1618,6 +1774,13 @@ function formatOverviewMetric(item) {
                 renderApp();
             });
         });
+
+        const gearBtn = document.querySelector('[data-action="unity-switch"]');
+        if (gearBtn) {
+            gearBtn.addEventListener('click', async () => {
+                await triggerUnitySwitchFromOuterGear();
+            });
+        }
     }
 
     async function loadDashboard() {

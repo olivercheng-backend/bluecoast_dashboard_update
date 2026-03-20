@@ -18,6 +18,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Unity build output
+unity-module/Build/
 lib64/
 parts/
 sdist/
