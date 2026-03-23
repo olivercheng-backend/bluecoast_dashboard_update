@@ -1182,7 +1182,7 @@
 <div id="app"></div>
 
 <script>
-    const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+    const REFRESH_INTERVAL_MS = 1 * 60 * 1000;
     const state = {data: null, activeTab: 'eco'};
     // Unity 内部右上角切换按钮，按 1920x1080 设计稿估算的位置
     // 后面如果点不准，只需要微调这两个比例
@@ -1873,22 +1873,14 @@ function formatOverviewMetric(item) {
             ${
             state.activeTab === 'eco'
                 ? `
-                    <section class="scene-panel unity-scene">
-                        <iframe
-                            class="scene-frame"
-                            src="./unity-module/index.html"
-                            frameborder="0"
-                            scrolling="no"
-                            allowfullscreen>
-                        </iframe>
-                    </section>
-                    `
-                    : `
-                    <section class="scene-panel" style="background-image:url('${page.scene}')">
-                        ${renderSceneOverlay(page.sceneOverlay)}
-                    </section>
-                    `
-            }
+        <section id="unity-scene-slot" class="scene-panel unity-scene"></section>
+        `
+                : `
+        <section class="scene-panel" style="background-image:url('${page.scene}')">
+            ${renderSceneOverlay(page.sceneOverlay)}
+        </section>
+        `
+        }
           </div>
 
 
@@ -1953,67 +1945,255 @@ function formatOverviewMetric(item) {
     }
 
     function renderPage(page, shared) {
-        if (page.type === 'gallery') return renderGallery(page);
-        if (page.type === 'dual-gallery') return renderDualGallery(page);
-        return renderDefaultPage(page, shared);
-    }
+    // eco 页不再走“整块拼 HTML + 整块重绘”
+    // 改成：先渲染一次外壳，后续只更新局部区域
+    if (state.activeTab === 'eco') return renderEcoShell(page);
 
-    function renderApp() {
-        if (!state.data) {
-            document.getElementById('app').innerHTML = '<div class="dashboard"><div class="topbar"><div class="brand">加载中...</div></div></div>';
-            return;
-        }
-        const {meta, navigation, shared, pages} = state.data;
-        const currentPage = pages[state.activeTab];
-        document.getElementById('app').innerHTML = `
-        <div class="dashboard">
-          <header class="topbar">
-            <div class="brand-wrap"><div class="brand">蓝岸智慧大屏</div></div>
-            <div class="tabs">${navigation.map(item => `<div class="tab ${item.id === state.activeTab ? 'active' : ''}" data-tab="${item.id}">${item.name}</div>`).join('')}</div>
-<!--            <div class="meta"><span class="weather-icon">☁️</span><div class="meta-text">${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}</div><div class="gear">⚙️</div></div>-->
-                    <div class="meta">
-  <span class="weather-icon">☁️</span>
-  <div class="meta-text">${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}</div>
-  <div class="gear" data-action="unity-switch" title="切换Unity视角">⚙️</div>
-</div>
-          </header>
-          ${renderPage(currentPage, shared)}
-        </div>`;
-        document.querySelectorAll('[data-tab]').forEach(el => {
-            el.addEventListener('click', () => {
-                state.activeTab = el.dataset.tab;
-                location.hash = state.activeTab;
-                renderApp();
-            });
-        });
-
-        // Unity切换按钮事件绑定
-
-        const gearBtn = document.querySelector('[data-action="unity-switch"]');
-if (gearBtn) {
-    gearBtn.addEventListener('click', async () => {
-        // 你现在已经确认固定坐标是对的，就锁死用它
-        const point = UNITY_SWITCH_POINT;
-
-        // 必须先按 F9，把 Unity 顶部露出来
-        if (!window.__unityDebug.revealTop) {
-            console.warn('请先按 F9，把 Unity 顶部露出来后再点右上角齿轮');
-            return;
-        }
-
-        console.log('当前固定点击坐标 point =', point);
-
-        // 给 F9 切换后的布局一点点时间稳定
-        await sleep(60);
-
-        await triggerUnitySwitchFromOuterGear(point);
-    });
+    if (page.type === 'gallery') return renderGallery(page);
+    if (page.type === 'dual-gallery') return renderDualGallery(page);
+    return renderDefaultPage(page, shared);
 }
 
-        if (state.activeTab === 'eco') {
-            bootUnityDebugBridge();
-        }
+// eco 页：只负责渲染一次“骨架”
+// 后面 5 分钟刷新时，不再重建这一整块
+function renderEcoShell(page) {
+    const leftColumnClass = page.layout === 'eco-optimized'
+        ? 'left-column eco-left-column'
+        : 'left-column';
+
+    const rightStackClass = page.layout === 'eco-optimized'
+        ? 'right-stack stack eco-right-stack'
+        : 'right-stack stack';
+
+    return `
+    <div id="eco-shell" class="main dashboard-mode">
+      <div class="${leftColumnClass}">
+        <div id="eco-left-image-slot"></div>
+        <div id="eco-hazard-slot"></div>
+        <div id="eco-gas-slot"></div>
+      </div>
+
+      <div class="center-wrap">
+        <div id="eco-center-left-slot" class="center-side stack"></div>
+        <section id="unity-scene-slot" class="scene-panel unity-scene"></section>
+      </div>
+
+      <div class="right-wrap">
+        <div id="eco-right-panels-slot" class="${rightStackClass}"></div>
+        <div id="eco-video-slot"></div>
+      </div>
+    </div>`;
+}
+
+// eco 页：每次刷新数据时，只更新这些局部区域
+function updateEcoLiveRegions(page, shared) {
+    const leftImageSlot = document.getElementById('eco-left-image-slot');
+    const hazardSlot = document.getElementById('eco-hazard-slot');
+    const gasSlot = document.getElementById('eco-gas-slot');
+    const centerLeftSlot = document.getElementById('eco-center-left-slot');
+    const rightPanelsSlot = document.getElementById('eco-right-panels-slot');
+    const videoSlot = document.getElementById('eco-video-slot');
+
+    if (leftImageSlot) {
+        leftImageSlot.innerHTML = renderImagePanel(shared.leftImageTitle, shared.leftImages);
     }
+
+    if (hazardSlot) {
+        hazardSlot.innerHTML = renderHazardPanel(shared.hazards);
+    }
+
+    if (gasSlot) {
+        gasSlot.innerHTML = renderStatusTable('气体检测', shared.gasRows, null, ['序号', '气体名称', '数值']);
+    }
+
+    if (centerLeftSlot) {
+        centerLeftSlot.innerHTML = (page.centerLeft || []).map(renderPanel).join('');
+    }
+
+    if (rightPanelsSlot) {
+        rightPanelsSlot.innerHTML = (page.rightPanels || []).map(renderPanel).join('');
+    }
+
+    if (videoSlot) {
+        videoSlot.innerHTML = renderVideoStrip();
+    }
+
+    // Unity 只挂回去，不重建
+    // mountUnityFrameIfNeeded();
+}
+
+    // =========================
+    // Unity 常驻实例：避免 renderApp() 时被销毁重建
+    // =========================
+    let unityPersistentFrame = null;
+
+    // 只创建一次 Unity iframe
+function getPersistentUnityFrame() {
+    if (!unityPersistentFrame) {
+        const iframe = document.createElement('iframe');
+        iframe.className = 'scene-frame';
+        iframe.src = './unity-module/index.html';
+        iframe.setAttribute('frameborder', '0');
+        iframe.setAttribute('scrolling', 'no');
+        iframe.setAttribute('allowfullscreen', '');
+
+        // 方便排查：确认是不是同一个 iframe
+        iframe.dataset.instanceId = 'unity-' + Date.now();
+
+        iframe.addEventListener('load', () => {
+            console.log('[Unity外层] iframe load：', iframe.dataset.instanceId);
+        });
+
+        unityPersistentFrame = iframe;
+        console.log('[Unity外层] 创建 iframe：', iframe.dataset.instanceId);
+    }
+    return unityPersistentFrame;
+}
+
+// 只创建一次大屏外壳，后续只更新内容，不整页重建
+function ensureAppShell() {
+    const app = document.getElementById('app');
+    if (document.getElementById('page-root')) return;
+
+    app.innerHTML = `
+    <div class="dashboard">
+      <header class="topbar">
+        <div class="brand-wrap"><div class="brand">蓝岸智慧大屏</div></div>
+        <div class="tabs" id="tabs-root"></div>
+        <div class="meta">
+          <span class="weather-icon">☁️</span>
+          <div class="meta-text"></div>
+          <div class="gear" data-action="unity-switch" title="切换Unity视角">⚙️</div>
+        </div>
+      </header>
+
+      <div id="page-root"></div>
+
+      <!-- Unity 暂存区：切换页面/刷新时先把 iframe 挪到这里，避免被 innerHTML 销毁 -->
+      <div id="unity-parking" style="display:none"></div>
+    </div>`;
+}
+
+// 在刷新 page-root 前，先把 Unity iframe 挪到外面的暂存区
+function moveUnityFrameToParking() {
+    const parking = document.getElementById('unity-parking');
+    if (!parking || !unityPersistentFrame) return;
+
+    if (unityPersistentFrame.parentNode !== parking) {
+        console.log('[Unity外层] 挪到 parking：', unityPersistentFrame.dataset.instanceId);
+        parking.appendChild(unityPersistentFrame);
+    }
+}
+// 如果当前是 eco 页，再把 Unity iframe 挂回占位槽
+function mountUnityFrameIfNeeded() {
+    if (state.activeTab !== 'eco') return;
+
+    const slot = document.getElementById('unity-scene-slot');
+    if (!slot) return;
+
+    const iframe = getPersistentUnityFrame();
+
+    // 已经在当前位置，就不要重复 append
+    if (iframe.parentNode === slot) {
+        console.log('[Unity外层] 已在 slot，跳过 append：', iframe.dataset.instanceId || 'no-id');
+        return;
+    }
+
+    console.log('[Unity外层] 挂回 slot：', iframe.dataset.instanceId || 'no-id');
+    slot.appendChild(iframe);
+}
+    // 核心渲染函数：根据 state.data 和 state.activeTab 渲染对应页面
+
+
+    function renderApp() {
+    if (!state.data) {
+        document.getElementById('app').innerHTML = '<div class="dashboard"><div class="topbar"><div class="brand">加载中...</div></div></div>';
+        return;
+    }
+
+    // 只初始化一次整体外壳
+    ensureAppShell();
+
+    const {meta, navigation, shared, pages} = state.data;
+    const currentPage = pages[state.activeTab];
+
+    const tabsRoot = document.getElementById('tabs-root');
+    const pageRoot = document.getElementById('page-root');
+    const metaText = document.querySelector('.meta-text');
+
+    // 先更新顶部 tabs
+    tabsRoot.innerHTML = navigation
+        .map(item => `<div class="tab ${item.id === state.activeTab ? 'active' : ''}" data-tab="${item.id}">${item.name}</div>`)
+        .join('');
+
+    // 再更新时间天气
+    if (metaText) {
+        metaText.innerHTML = `${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}`;
+    }
+
+    // =========================
+    // 关键修复：
+    // eco 页只渲染一次骨架，后续只更新局部，不重建 pageRoot
+    // =========================
+    if (state.activeTab === 'eco') {
+        const ecoShell = document.getElementById('eco-shell');
+
+        // 第一次进入 eco 页，才创建骨架
+        if (!ecoShell) {
+            // 如果 Unity iframe 之前停在 parking，或者已经存在，先保持住它
+            moveUnityFrameToParking();
+
+            // 只创建一次 eco 壳
+            pageRoot.innerHTML = renderEcoShell(currentPage);
+        }
+
+        // 后续每次刷新，只更新局部数据区域
+        updateEcoLiveRegions(currentPage, shared);
+
+        // 再把 Unity iframe 挂回固定槽位
+        mountUnityFrameIfNeeded();
+
+    } else {
+        // 非 eco 页仍然正常整页渲染
+        // 但先把 Unity iframe 挪到 parking，避免被 pageRoot.innerHTML 销毁
+        moveUnityFrameToParking();
+
+        pageRoot.innerHTML = renderPage(currentPage, shared);
+    }
+
+    // tab 点击
+    document.querySelectorAll('[data-tab]').forEach(el => {
+        el.onclick = () => {
+            state.activeTab = el.dataset.tab;
+            location.hash = state.activeTab;
+            renderApp();
+        };
+    });
+
+    // Unity 切换按钮
+    const gearBtn = document.querySelector('[data-action="unity-switch"]');
+    if (gearBtn) {
+        gearBtn.onclick = async () => {
+            const point = UNITY_SWITCH_POINT;
+
+            if (!window.__unityDebug.revealTop) {
+                console.warn('请先按 F9，把 Unity 顶部露出来后再点右上角齿轮');
+                return;
+            }
+
+            console.log('当前固定点击坐标 point =', point);
+
+            await sleep(60);
+            await triggerUnitySwitchFromOuterGear(point);
+        };
+    }
+
+    if (state.activeTab === 'eco') {
+        bootUnityDebugBridge();
+    }
+}
+
+
     async function loadDashboard() {
         const res = await fetch('/api/dashboard?t=' + Date.now());
         const data = await res.json();
