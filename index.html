@@ -1341,34 +1341,48 @@ function bootUnityDebugBridge() {
     }, 300);
 }
 
-function toggleUnityRevealTop() {
+function setUnityRevealTop(reveal, { silent = false } = {}) {
     const ctx = getUnityCtx();
     if (!ctx) {
-        setUnityDebugHud('还没拿到 Unity iframe / canvas，等 1~2 秒再试');
-        return;
+        if (!silent) {
+            setUnityDebugHud('还没拿到 Unity iframe / canvas，等 1~2 秒再试');
+        }
+        return false;
     }
 
     const { container } = ctx;
 
+    // 只记录一次原始 top，避免恢复错位
     if (!container.dataset.originTop) {
         container.dataset.originTop = getComputedStyle(container).top;
     }
 
-    const next = !window.__unityDebug.revealTop;
-    window.__unityDebug.revealTop = next;
+    window.__unityDebug.revealTop = reveal;
 
-    if (next) {
+    if (reveal) {
         container.style.setProperty('top', '0px', 'important');
-        setUnityDebugHud(
+
+        if (!silent) {
+            setUnityDebugHud(
 `已临时显示 Unity 顶部
 现在去点内层右上角齿轮
 点击后 HUD 会记录精确点位
 再按 F9 恢复裁切`
-        );
+            );
+        }
     } else {
         container.style.setProperty('top', container.dataset.originTop, 'important');
-        setUnityDebugHud('已恢复当前裁切位置');
+
+        if (!silent) {
+            setUnityDebugHud('已恢复当前裁切位置');
+        }
     }
+
+    return true;
+}
+// F9 的切换函数，外部也可以调用
+function toggleUnityRevealTop() {
+    setUnityRevealTop(!window.__unityDebug.revealTop);
 }
 
 document.addEventListener('keydown', (e) => {
@@ -1397,10 +1411,73 @@ F9：临时显示 / 恢复 Unity 顶部
         toggleUnityRevealTop();
     }
 });
-
+// 模拟点击需要一些时间来让 Unity 布局稳定，所以加个小延时
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
+
+    let unityAutoSwitching = false;
+
+// 等待 Unity iframe / canvas 就绪
+async function waitForUnityReady(maxTries = 15, interval = 120) {
+    for (let i = 0; i < maxTries; i++) {
+        const ctx = getUnityCtx();
+        if (ctx && ctx.container && ctx.canvas) {
+            return ctx;
+        }
+        await sleep(interval);
+    }
+    return null;
+}
+
+// 自动：露顶 -> 点击内层切换按钮 -> 恢复裁切
+async function autoSwitchUnityView(point = UNITY_SWITCH_POINT) {
+    if (state.activeTab !== 'eco') return false;
+    if (unityAutoSwitching) return false;
+
+    unityAutoSwitching = true;
+
+    try {
+        const ctx = await waitForUnityReady();
+        if (!ctx) {
+            console.warn('[Unity外层] 未拿到 Unity iframe / canvas，自动切换终止');
+            return false;
+        }
+
+        // 1. 临时露出 Unity 顶部（静默，不弹 HUD）
+        const revealed = setUnityRevealTop(true, { silent: true });
+        if (!revealed) return false;
+
+        // 2. 给布局一点稳定时间
+        await sleep(20);
+
+        // 3. 模拟点击内层右上角按钮
+        let ok = dispatchUnityCanvasClick(point.nx, point.ny);
+
+        // 4. 第一次没打中，再补一次
+        if (!ok) {
+            await sleep(50);
+            ok = dispatchUnityCanvasClick(point.nx, point.ny);
+        }
+
+        // 5. 稍等一下，让 Unity 吃到这次点击
+        await sleep(20);
+
+        // 6. 立刻恢复裁切
+        setUnityRevealTop(false, { silent: true });
+
+        console.log('[Unity外层] 自动切换完成，点击结果 =', ok, point);
+        return ok;
+    } catch (err) {
+        console.error('[Unity外层] 自动切换异常：', err);
+
+        // 出错时也强制恢复，避免顶部一直露着
+        setUnityRevealTop(false, { silent: true });
+        return false;
+    } finally {
+        unityAutoSwitching = false;
+    }
+}
 
 function dispatchUnityCanvasClick(nx, ny) {
     const iframe = document.querySelector('.scene-panel.unity-scene .scene-frame');
@@ -1481,19 +1558,8 @@ function dispatchUnityCanvasClick(nx, ny) {
 }
 
     async function triggerUnitySwitchFromOuterGear(point = UNITY_SWITCH_POINT) {
-        if (state.activeTab !== 'eco') return false;
-
-        // 只在 F9 露顶状态下执行
-        if (!window.__unityDebug.revealTop) {
-            console.warn('当前不是 F9 露顶状态，不执行模拟点击');
-            return false;
-        }
-
-        // 给 F9 布局变化一点点稳定时间
-        await sleep(40);
-
-        return dispatchUnityCanvasClick(point.nx, point.ny);
-    }
+    return autoSwitchUnityView(point);
+}
 
     // 获取当前时间的格式化字符串
     function getCurrentTime() {
@@ -2170,23 +2236,30 @@ function mountUnityFrameIfNeeded() {
         };
     });
 
-    // Unity 切换按钮
-    const gearBtn = document.querySelector('[data-action="unity-switch"]');
-    if (gearBtn) {
-        gearBtn.onclick = async () => {
-            const point = UNITY_SWITCH_POINT;
+        // 只有 eco 页有这个切换功能，其他页不显示齿轮按钮
+        const gearBtn = document.querySelector('[data-action="unity-switch"]');
+        if (gearBtn) {
+            gearBtn.onclick = async () => {
+                if (state.activeTab !== 'eco') return;
 
-            if (!window.__unityDebug.revealTop) {
-                console.warn('请先按 F9，把 Unity 顶部露出来后再点右上角齿轮');
-                return;
+                const point = UNITY_SWITCH_POINT;
+        console.log('[Unity外层] 开始自动切换，point =', point);
+
+        // 防止连点
+        gearBtn.style.pointerEvents = 'none';
+        gearBtn.style.opacity = '0.7';
+
+        try {
+            const ok = await autoSwitchUnityView(point);
+            if (!ok) {
+                console.warn('[Unity外层] 自动切换失败，可能是 Unity 还没完全加载，或者坐标需要微调');
             }
-
-            console.log('当前固定点击坐标 point =', point);
-
-            await sleep(60);
-            await triggerUnitySwitchFromOuterGear(point);
-        };
-    }
+        } finally {
+            gearBtn.style.pointerEvents = '';
+            gearBtn.style.opacity = '';
+        }
+    };
+}
 
     if (state.activeTab === 'eco') {
         bootUnityDebugBridge();
