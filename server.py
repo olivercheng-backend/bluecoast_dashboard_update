@@ -1,5 +1,8 @@
 """
 3.17号版本
+
+试一试同步情况
+确认同步
 import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -60,6 +63,8 @@ if __name__ == '__main__':
 
 # 3.18号版本
 import json
+import time
+import threading
 from pathlib import Path
 from urllib.parse import urlparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -71,6 +76,12 @@ import requests
 # =========================
 BASE_DIR = Path(__file__).resolve().parent
 MOCK_FILE = BASE_DIR / "mock" / "dashboard.json"
+CACHE_FILE = BASE_DIR / "mock" / "dashboard_cache.json"  # 运行期缓存兜底文件
+
+CACHE_REFRESH_INTERVAL_SECONDS = 4 * 60   # 后台主动刷新间隔（秒）
+CACHE_STALE_SECONDS = 5 * 60              # 超过此时长视为过期（仅用于日志提示）
+
+cache_lock = threading.Lock()
 
 # =========================
 # 开关：演示 / 上线
@@ -93,6 +104,42 @@ BASE_URL = "http://10.80.144.205:8080/Servletweb"
 
 # 请求超时时间（秒）
 REQUEST_TIMEOUT = 6
+
+
+# =========================
+# 缓存相关
+# =========================
+def load_cached_data():
+    if not CACHE_FILE.exists():
+        return None
+    try:
+        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print("读取缓存 JSON 失败：", e)
+        return None
+
+
+def get_cache_age_seconds():
+    """计算缓存文件的年龄（秒），文件不存在返回 None"""
+    if not CACHE_FILE.exists():
+        return None
+    return max(0, time.time() - CACHE_FILE.stat().st_mtime)
+
+
+def save_cached_data(data):
+    """保存数据到缓存文件，先写临时文件再替换，保证原子性"""
+    try:
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        temp_file = CACHE_FILE.with_suffix(".tmp")
+        with open(temp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        temp_file.replace(CACHE_FILE)
+        print(f"缓存已更新：{CACHE_FILE.name}")
+        return True
+    except Exception as e:
+        print("保存缓存 JSON 失败：", e)
+        return False
 
 
 # =========================
@@ -441,28 +488,12 @@ def apply_summary_block(block, raw):
     )
 
     block["items"] = [
-        {
-            "value": run_value if run_value is not None else old_value(0),
-            "label": "运转设备数量"
-        },
-        {
-            "value": oxygen_value if oxygen_value is not None else old_value(1),
-            "label": "氧总产量"
-        },
-        {
-            "value": nitrogen_value if nitrogen_value is not None else old_value(2),
-            "label": "氮总产量"
-        }
+        {"value": run_value if run_value is not None else old_value(0), "label": "运转设备数量"},
+        {"value": oxygen_value if oxygen_value is not None else old_value(1), "label": "氧总产量"},
+        {"value": nitrogen_value if nitrogen_value is not None else old_value(2), "label": "氮总产量"}
     ]
 
 
-# =========================
-# 根据名字覆盖 items
-# 适用于：
-# 总产量 / 稀有气体
-# 如果 mock 里已有 name，就按名字匹配替换 value
-# 匹配不上就按原样补
-# =========================
 def apply_named_items(old_items, raw, fallback_prefix="项目"):
     new_rows = normalize_name_value_list(raw, fallback_prefix=fallback_prefix)
 
@@ -473,33 +504,24 @@ def apply_named_items(old_items, raw, fallback_prefix="项目"):
 
     value_map = {norm_name(item["name"]): item["value"] for item in new_rows}
 
-    # 优先保留 mock 原结构
     if isinstance(old_items, list) and old_items:
         updated = []
-
         for i, old in enumerate(old_items):
             if isinstance(old, dict):
                 new_item = dict(old)
-
                 old_name = (
-                    old.get("name")
-                    or old.get("label")
-                    or old.get("title")
-                    or f"{fallback_prefix}{i + 1}"
+                    old.get("name") or old.get("label")
+                    or old.get("title") or f"{fallback_prefix}{i + 1}"
                 )
                 old_key = norm_name(old_name)
-
                 matched_value = None
-
                 if old_key in value_map:
                     matched_value = value_map[old_key]
                 else:
-                    # 模糊包含匹配
                     for k, v in value_map.items():
                         if old_key and (old_key in k or k in old_key):
                             matched_value = v
                             break
-
                 if matched_value is not None:
                     if "value" in new_item:
                         new_item["value"] = matched_value
@@ -507,24 +529,13 @@ def apply_named_items(old_items, raw, fallback_prefix="项目"):
                         new_item["num"] = matched_value
                     else:
                         new_item["value"] = matched_value
-
                 updated.append(new_item)
-
         if updated:
             return updated
 
-    # 如果原结构不存在，就直接生成简单结构
     return [{"name": item["name"], "value": item["value"]} for item in new_rows]
 
 
-# =========================
-# 更新 values 数组
-# 适用于送出量这种：
-# base["pages"]["eco"]["centerLeft"][3]["values"]
-#
-# 若 mock 中有 labels / names，则按名称对齐
-# 否则直接按接口顺序覆盖
-# =========================
 def apply_values_block(block, raw, fallback_prefix="项目"):
     new_rows = normalize_name_value_list(raw, fallback_prefix=fallback_prefix)
 
@@ -534,17 +545,14 @@ def apply_values_block(block, raw, fallback_prefix="项目"):
         return str(s).replace(" ", "").replace("（", "(").replace("）", ")").lower()
 
     value_map = {norm_name(item["name"]): item["value"] for item in new_rows}
-
     labels = block.get("labels") or block.get("names")
     old_values = block.get("values", [])
 
-    # 1) 有 labels，就按 labels 对齐
     if isinstance(labels, list) and labels:
         values = []
         for i, label in enumerate(labels):
             label_key = norm_name(label)
             value = None
-
             if label_key in value_map:
                 value = value_map[label_key]
             else:
@@ -552,53 +560,29 @@ def apply_values_block(block, raw, fallback_prefix="项目"):
                     if label_key and (label_key in k or k in label_key):
                         value = v
                         break
-
             if value is None:
                 value = old_values[i] if i < len(old_values) else 0
-
             values.append(value)
-
         block["values"] = values
         return
 
-    # 2) 没 labels，就按顺序直接覆盖
     block["values"] = [item["value"] for item in new_rows]
 
 
-# =========================
-# 构建 dashboard 数据
-# =========================
-def build_dashboard():
-    # 每次都从 mock 读取，保证页面骨架稳定
-    base = load_mock_data()
-
-    # 演示模式：直接返回 mock
-    if not USE_REAL_API:
-        return base
-
-    # 请求真实接口
-    api = fetch_api_data()
-    if not api:
-        return base
-
+def merge_api_into_mock(base, api):
     try:
-        # shared
         if "shared" in base:
             if api.get("hazards") is not None:
                 base["shared"]["hazards"] = normalize_hazards(api["hazards"])
-
             if api.get("gas") is not None:
                 base["shared"]["gasRows"] = normalize_gas_rows(api["gas"])
 
-        # eco 页面
         eco = base.get("pages", {}).get("eco", {})
         center_left = eco.get("centerLeft", [])
 
-        # 0. 厂区概况
         if len(center_left) > 0 and api.get("summary") is not None:
             apply_summary_block(center_left[0], api["summary"])
 
-        # 1. 今日生产 / 总产量
         if len(center_left) > 1 and api.get("production") is not None:
             center_left[1]["items"] = apply_named_items(
                 center_left[1].get("items", []),
@@ -606,7 +590,6 @@ def build_dashboard():
                 fallback_prefix="总产量"
             )
 
-        # 2. 稀有气体
         if len(center_left) > 2 and api.get("rare") is not None:
             center_left[2]["items"] = apply_named_items(
                 center_left[2].get("items", []),
@@ -614,7 +597,6 @@ def build_dashboard():
                 fallback_prefix="稀有气体"
             )
 
-        # 3. 送出量
         if len(center_left) > 3 and api.get("delivery") is not None:
             apply_values_block(
                 center_left[3],
@@ -628,15 +610,61 @@ def build_dashboard():
     return base
 
 
-# =========================
-# HTTP 处理器
-# =========================
+def get_dashboard_with_fallback():
+    base = load_mock_data()
+
+    if not USE_REAL_API:
+        return base
+
+    api = fetch_api_data()
+    if api:
+        merged = merge_api_into_mock(base, api)
+        with cache_lock:
+            save_cached_data(merged)
+        return merged
+
+    with cache_lock:
+        cached = load_cached_data()
+
+    if isinstance(cached, dict):
+        age = get_cache_age_seconds()
+        age_str = f"{int(age // 60)} 分 {int(age % 60)} 秒前" if age is not None else "未知"
+        print(f"接口不可用，返回缓存数据（更新于 {age_str}）")
+        return cached
+
+    print("接口不可用且无缓存，返回原始 mock 数据")
+    return base
+
+
+def refresh_cache_once():
+    if not USE_REAL_API:
+        return
+    print("后台缓存刷新中...")
+    base = load_mock_data()
+    api = fetch_api_data()
+    if api:
+        merged = merge_api_into_mock(base, api)
+        with cache_lock:
+            save_cached_data(merged)
+        print("后台缓存刷新完成")
+    else:
+        print("后台缓存刷新：接口失败，本次跳过")
+
+
+def cache_refresh_loop(stop_event):
+    refresh_cache_once()
+    while not stop_event.wait(timeout=CACHE_REFRESH_INTERVAL_SECONDS):
+        refresh_cache_once()
+
+
+def build_dashboard():
+    return get_dashboard_with_fallback()
+
+
 class DashboardHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        # 指定静态文件根目录
         super().__init__(*args, directory=str(BASE_DIR), **kwargs)
 
-    # 统一加禁缓存头，避免前端总读旧数据
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         self.send_header("Pragma", "no-cache")
@@ -647,44 +675,44 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
 
-        # 浏览器默认会请求 favicon，直接空返回
         if path == "/favicon.ico":
             self.send_response(204)
             self.end_headers()
             return
 
-        # 接口：返回 dashboard 数据
         if path == "/api/dashboard":
             data = build_dashboard()
-
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-
-            self.wfile.write(
-                json.dumps(data, ensure_ascii=False).encode("utf-8")
-            )
+            self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
             return
 
-        # 根路径默认打开 index.html
         if path == "/":
             self.path = "/index.html"
         else:
             self.path = path
-
         return super().do_GET()
 
 
-# =========================
-# 启动服务
-# =========================
 if __name__ == "__main__":
     host = "127.0.0.1"
     port = 8000
 
     print(f"Dashboard demo running at http://{host}:{port}")
     print(f"USE_REAL_API = {USE_REAL_API}")
+    if USE_REAL_API:
+        print(f"后台缓存刷新间隔：{CACHE_REFRESH_INTERVAL_SECONDS // 60} 分钟")
+
+    stop_event = threading.Event()
+    cache_thread = threading.Thread(
+        target=cache_refresh_loop,
+        args=(stop_event,),
+        daemon=True,
+        name="CacheRefresher"
+    )
+    cache_thread.start()
 
     server = ThreadingHTTPServer((host, port), DashboardHandler)
 
@@ -693,4 +721,5 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
+        stop_event.set()
         server.server_close()
