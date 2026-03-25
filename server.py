@@ -614,6 +614,12 @@ def get_dashboard_with_fallback():
     base = load_mock_data()
 
     if not USE_REAL_API:
+        # 演示模式下：如果 mock/ 目录下已有 cache 文件，优先读取，方便离线验证缓存效果
+        with cache_lock:
+            cached = load_cached_data()
+        if isinstance(cached, dict):
+            print('演示模式：读取缓存文件展示')
+            return cached
         return base
 
     api = fetch_api_data()
