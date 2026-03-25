@@ -24,13 +24,13 @@ PASS = "[PASS]"
 FAIL = "[FAIL]"
 
 _results = []   # 收集所有断言结果，最后汇总打印
-A_DEVICE_COUNT = 2626
-A_OXYGEN = 123
-A_NITROGEN = 12366
+A_DEVICE_COUNT = 2234
+A_OXYGEN = 153
+A_NITROGEN = 1256
 
-B_DEVICE_COUNT = 21230
-B_OXYGEN = 21312
-B_NITROGEN = 666666
+B_DEVICE_COUNT = 215530
+B_OXYGEN = 2552
+B_NITROGEN = 655666
 
 def report(ok: bool, label: str, detail: str = ""):
     """打印单条断言结果，并记录到 _results"""
@@ -319,6 +319,18 @@ def run_all_tests():
     real_cache = _sv.CACHE_FILE              # 即 mock/dashboard_cache.json
     _base = _sv.load_mock_data()
     _merged_A = _sv.merge_api_into_mock(_base, make_api_data_A())
+
+    # 同步更新 rightPanels[0]（设备运载情况表格），与 centerLeft[0].items 保持一致
+    try:
+        _right_panel = _merged_A["pages"]["eco"]["rightPanels"][0]
+        if _right_panel.get("title") == "设备运载情况":
+            _right_panel["rows"] = [
+                ["1", "运转设备数量", str(A_DEVICE_COUNT)],
+                ["2", "氧总产量",     str(A_OXYGEN)],
+                ["3", "氮总产量",     str(A_NITROGEN)],
+            ]
+    except (KeyError, IndexError):
+        pass
     real_cache.parent.mkdir(parents=True, exist_ok=True)
     with open(real_cache, "w", encoding="utf-8") as _f:
         import json as _json
