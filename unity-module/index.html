@@ -31,19 +31,18 @@
    * 左偏移 left = -560 * scale = -51.85vh
    * container 宽 = 1920 * scale = 177.78vh
    */
-  #unity-container,
+   #unity-container,
   #unity-container.unity-desktop {
-    position: absolute !important;
-    /* 左偏移 = -(560/1080)*100vh，把左面板推到视口左侧外 */
-    left: -46.5vh !important;
-    top: -8.5vh !important;
-    /* 宽度 = (1920/1080)*100vh，保持16:9比例 */
-    width: 182vh !important;
-    height: 108.5vh !important;
-    transform: none !important;
-    overflow: visible;
-    margin: 0 !important;
-  }
+  position: absolute !important;
+  /* F11修复：不再用vh，改由JS动态设置px，见下方 <script> */
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  overflow: visible;
+  margin: 0 !important;
+}
 
   #unity-canvas {
     width: 100% !important;
@@ -72,6 +71,30 @@
     z-index: 20;
   }
 </style>
+<script>
+  /*
+   * F11 裁切修复：
+   * Unity 设计稿 1920×1080，顶部 toolbar ≈ 92px，左侧面板 ≈ 502px。
+   * 原来用 vh 单位，F11 后 iframe 视口变高，vh 对应像素变大，裁切量失控。
+   * 现在改用 px，根据实际 clientHeight 等比计算，resize 时重新算。
+   */
+  function applyUnityLayout() {
+    var h = document.documentElement.clientHeight;
+    var scale = h / 1080;
+    var topCrop  = 92  * scale;
+    var leftCrop = 502 * scale;
+    var w        = 1920 * scale;
+    var totalH   = (1080 + 92) * scale;
+    var c = document.getElementById('unity-container');
+    if (!c) return;
+    c.style.setProperty('left',   '-' + leftCrop.toFixed(2) + 'px', 'important');
+    c.style.setProperty('top',    '-' + topCrop.toFixed(2)  + 'px', 'important');
+    c.style.setProperty('width',  w.toFixed(2)      + 'px', 'important');
+    c.style.setProperty('height', totalH.toFixed(2) + 'px', 'important');
+  }
+  document.addEventListener('DOMContentLoaded', applyUnityLayout);
+  window.addEventListener('resize', applyUnityLayout);
+</script>
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
