@@ -78,11 +78,13 @@
    * 原来用 vh 单位，F11 后 iframe 视口变高，vh 对应像素变大，裁切量失控。
    * 现在改用 px，根据实际 clientHeight 等比计算，resize 时重新算。
    */
-  function applyUnityLayout() {
+  /*
+  *
+  * function applyUnityLayout() {
     var h = document.documentElement.clientHeight;
     var scale = h / 1080;
-    var topCrop  = 92  * scale;
-    var leftCrop = 502 * scale;
+    var topCrop  = 97  * scale;
+    var leftCrop = 479 * scale;
     var w        = 1920 * scale;
     var totalH   = (1080 + 92) * scale;
     var c = document.getElementById('unity-container');
@@ -91,7 +93,44 @@
     c.style.setProperty('top',    '-' + topCrop.toFixed(2)  + 'px', 'important');
     c.style.setProperty('width',  w.toFixed(2)      + 'px', 'important');
     c.style.setProperty('height', totalH.toFixed(2) + 'px', 'important');
+  }*/
+
+  function applyUnityLayout() {
+    var h = document.documentElement.clientHeight;
+    var w = document.documentElement.clientWidth;
+
+    // ====== 可调参数 ======
+    var zoom      = 1.1;   // 整体缩放：>1 放大，<1 缩小
+    var offsetX   = 0;     // 水平微调（正值右移，负值左移），单位 px
+    var offsetY   = -30     // 垂直微调（正值下移，负值上移），单位 px
+    // ======================
+
+    var scale    = (h / 1080) * zoom;
+    var topCrop  = 95  * scale;
+    var leftCrop = 479 * scale;
+    var canvasW  = 1920 * scale;
+    var canvasH  = (1080 + 92) * scale;
+
+    // 缩放后，中间3D区域的宽度和位置
+    // 中间区域在设计稿中：560~1360px，宽800px
+    // 缩放后中间区域起点 = (560 * scale) - leftCrop
+    // 缩放后中间区域宽度 = 800 * scale
+    // 为了让中间区域水平居中于视口：
+    var midStart  = 560 * scale;
+    var midWidth  = 800 * scale;
+    var midCenter = midStart + midWidth / 2;          // 中间区域中心（相对canvas左边）
+    var idealLeft = w / 2 - midCenter;                // 让中心对齐视口中心
+    // 如果不需要自动居中，注释上面两行，改用：
+    // var idealLeft = -leftCrop;
+
+    var c = document.getElementById('unity-container');
+    if (!c) return;
+    c.style.setProperty('left',   (idealLeft + offsetX).toFixed(2) + 'px', 'important');
+    c.style.setProperty('top',    (-topCrop + offsetY).toFixed(2)  + 'px', 'important');
+    c.style.setProperty('width',  canvasW.toFixed(2)  + 'px', 'important');
+    c.style.setProperty('height', canvasH.toFixed(2)  + 'px', 'important');
   }
+
   document.addEventListener('DOMContentLoaded', applyUnityLayout);
   window.addEventListener('resize', applyUnityLayout);
 </script>
