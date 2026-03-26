@@ -30,19 +30,20 @@
 
         html, body {
             margin: 0;
-            background: #1f1f1f;
+            background: #0a0a0a;
         }
 
         body {
             font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
             color: var(--text);
-            background: radial-gradient(circle at 50% 10%, rgba(52, 133, 234, 0.1), transparent 18%), #1f1f1f;
+            background: #0a0a0a;
         }
 
         .dashboard {
-            width: min(2048px, 100vw);
-            min-height: 100vh;
-            margin: 0 auto;
+            width: 1920px;
+            height: 1080px;
+            display: flex;
+            flex-direction: column;
             background: linear-gradient(180deg, #04112b 0%, #040b16 100%);
             overflow: hidden;
         }
@@ -178,7 +179,7 @@
             grid-template-columns: 318px minmax(0, 1fr) 520px;
             gap: 12px;
             padding: 10px 12px 12px;
-            min-height: calc(100vh - 58px);
+            height: calc(1080px - 58px);
         }
 
         .main.gallery-mode,
@@ -187,7 +188,7 @@
             grid-template-columns: 1fr;
             gap: 12px;
             padding: 0 12px 12px;
-            min-height: calc(100vh - 58px);
+            height: calc(1080px - 58px);
         }
 
         .stack {
@@ -269,7 +270,7 @@
 
         .image-grid {
             display: grid;
-            grid-template-rows: repeat(2, minmax(0, 1fr));
+            grid-template-rows: minmax(0, 1fr);
             gap: 4px;
             padding: 4px;
             height: calc(100% - 34px);
@@ -286,12 +287,12 @@
         .left-column {
             min-height: 0;
             display: grid;
-            grid-template-rows: 238px 310px minmax(0, 1fr);
+            grid-template-rows: 238px minmax(0, 1fr) minmax(0, 1fr);
             gap: 10px;
         }
 
         .left-column.eco-left-column {
-            grid-template-rows: 238px 310px minmax(0, 1fr);
+            grid-template-rows: 238px minmax(0, 1fr) minmax(0, 1fr);
         }
 
         .center-wrap {
@@ -326,12 +327,12 @@
         }
 
         .eco-right-stack {
-            grid-template-rows: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr)); height: 100%;
         }
 
         .scene-panel {
             position: relative;
-            min-height: 640px;
+            min-height: 0;
             height: 100%;
             background-size: cover;
             background-position: center;
@@ -367,14 +368,10 @@
         }
 
         .video-strip {
-            min-height: 640px;
+            flex: 1;
+            min-height: 0;
             display: flex;
             flex-direction: column;
-        }
-
-        .video-body {
-            flex: 1;
-            background: rgba(1, 9, 19, 0.9);
         }
 
         .metric-card-row,
@@ -672,7 +669,9 @@
 
         .hazard-wrap {
             position: relative;
-            height: 220px;
+            height: auto;
+            min-height: 220px;
+            flex: 1;
             margin-top: 6px;
         }
 
@@ -1736,12 +1735,12 @@ function formatOverviewMetric(item) {
     }
 
     function renderImagePanel(title, images) {
-        return `<section class="panel">${titleBar(title)}<div class="image-grid">${images.map(img => `<img src="${img.src}" alt="${img.alt || ''}">`).join('')}</div></section>`;
+        return `<section class="panel">${titleBar(title)}<div class="image-grid">${[images[0]].filter(Boolean).map(img => `<img src="${img.src}" alt="${img.alt || ''}">`).join('')}</div></section>`;
     }
 
     function renderHazardPanel(items) {
         const safeItems = Array.isArray(items) ? items : [];
-        return `<section class="panel">${titleBar('重大危险源')}<div class="panel-body"><div class="hazard-wrap"><div class="hazard-orbit outer"></div><div class="hazard-orbit inner"></div><div class="hazard-center">危</div>${safeItems.map((item, i) => {
+        return `<section class="panel" style="display:flex;flex-direction:column;">${titleBar('重大危险源')}<div class="panel-body" style="flex:1;display:flex;align-items:center;justify-content:center;padding:8px 10px;"><div class="hazard-wrap" style="width:100%;position:relative;"><div class="hazard-orbit outer"></div><div class="hazard-orbit inner"></div><div class="hazard-center">危</div>${safeItems.map((item, i) => {
             const angle = (-90 + (360 / safeItems.length) * i) * Math.PI / 180;
             const nodeX = 50 + Math.cos(angle) * 23;
             const nodeY = 50 + Math.sin(angle) * 30;
@@ -2035,9 +2034,9 @@ function renderEcoShell(page) {
     return `
     <div id="eco-shell" class="main dashboard-mode">
       <div class="${leftColumnClass}">
-        <div id="eco-left-image-slot"></div>
-        <div id="eco-hazard-slot"></div>
-        <div id="eco-gas-slot"></div>
+        <div id="eco-left-image-slot" style="display:contents"></div>
+        <div id="eco-hazard-slot" style="display:contents"></div>
+        <div id="eco-gas-slot" style="display:contents"></div>
       </div>
 
       <div class="center-wrap">
@@ -2070,7 +2069,7 @@ function updateEcoLiveRegions(page, shared) {
     }
 
     if (gasSlot) {
-        gasSlot.innerHTML = renderStatusTable('气体检测', shared.gasRows, null, ['序号', '气体名称', '数值']);
+        gasSlot.innerHTML = renderStatusTable('气体检测', shared.gasRows, null, ['序号', '气体名称', '数值'], 'stretch-table');
     }
 
     if (centerLeftSlot) {
@@ -2305,6 +2304,26 @@ function mountUnityFrameIfNeeded() {
     }
 
     init();
+</script>
+<script id="scale-script">
+(function(){
+    var W=1920, H=1080;
+    function applyScale(){
+        var d=document.querySelector('.dashboard');
+        if(!d) return;
+        var sw=window.innerWidth, sh=window.innerHeight;
+        var s=Math.min(sw/W, sh/H);
+        var dx=(sw-W*s)/2, dy=(sh-H*s)/2;
+        d.style.position='fixed';
+        d.style.left=dx+'px';
+        d.style.top=dy+'px';
+        d.style.transform='scale('+s+')';
+        d.style.transformOrigin='0 0';
+    }
+    window.addEventListener('resize', applyScale);
+    window.addEventListener('load', applyScale);
+    document.addEventListener('DOMContentLoaded', applyScale);
+})();
 </script>
 </body>
 </html>
