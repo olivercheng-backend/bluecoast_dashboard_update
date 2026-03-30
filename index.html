@@ -6,9 +6,9 @@
     <title>蓝岸智慧大屏 </title>
     <style>
         :root {
-            --bg: #030b18;
-            --panel: rgba(3, 16, 35, 0.92);
-            --panel-2: rgba(6, 21, 44, 0.95);
+            --bg: #040f21;                          /* 背景颜色 - CSS变量：全局底色 */
+            --panel: rgba(4, 19, 41, 0.92);         /* 背景颜色 - CSS变量：面板底色 */
+            --panel-2: rgba(8, 27, 55, 0.95);       /* 背景颜色 - CSS变量：面板底色2 */
             --line: rgba(38, 180, 255, 0.18);
             --line-strong: rgba(57, 201, 255, 0.65);
             --cyan: #24dfff;
@@ -30,13 +30,13 @@
 
         html, body {
             margin: 0;
-            background: #0a0a0a;
+            background: #08223f;                    /* 背景颜色 - 页面最外层底色 */
         }
 
         body {
             font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
             color: var(--text);
-            background: #0a0a0a;
+            background: #071d35;                    /* 背景颜色 - body主背景 */
         }
 
         .dashboard {
@@ -44,7 +44,7 @@
             height: 1080px;
             display: flex;
             flex-direction: column;
-            background: linear-gradient(180deg, #04112b 0%, #040b16 100%);
+            background: linear-gradient(180deg, #08223F 0%, #08223F 100%); /* 背景颜色 - 大屏整体渐变背景 */
             overflow: hidden;
         }
 
@@ -54,7 +54,7 @@
             grid-template-columns: 330px 1fr 290px;
             align-items: center;
             padding: 0 14px;
-            background: linear-gradient(180deg, rgba(4, 24, 58, 0.98), rgba(2, 12, 30, 0.96));
+            background: linear-gradient(180deg, rgba(6, 32, 72, 0.98), rgba(4, 18, 44, 0.96)); /* 背景颜色 - 顶部导航栏 */
             border-bottom: 1px solid rgba(53, 169, 255, 0.2);
             position: relative;
             z-index: 3;
@@ -67,7 +67,7 @@
             right: 0;
             bottom: 0;
             height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(51, 169, 255, 0.7), transparent);
+            background: linear-gradient(90deg, transparent, rgba(51, 169, 255, 0.7), transparent); /* 背景颜色 - 顶栏底部发光线 */
         }
 
         .brand-wrap {
@@ -94,7 +94,7 @@
             width: 6px;
             height: 24px;
             transform: translateY(-50%);
-            background: linear-gradient(180deg, var(--cyan), #0d7ac4);
+            background: linear-gradient(180deg, var(--cyan), #0d7ac4); /* 背景颜色 - 品牌标题左侧竖线 */
             border-radius: 3px;
             box-shadow: 0 0 12px rgba(36, 223, 255, 0.35);
         }
@@ -113,7 +113,7 @@
             border: 1px solid rgba(73, 167, 250, 0.26);
             color: #d8f0ff;
             font-size: 13px;
-            background: linear-gradient(180deg, rgba(16, 74, 136, 0.9), rgba(6, 39, 81, 0.94));
+            background: linear-gradient(180deg, rgba(16, 74, 136, 0.9), rgba(6, 39, 81, 0.94)); /* 背景颜色 - Tab按钮默认态 */
             clip-path: polygon(10% 0, 90% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
             display: flex;
             align-items: center;
@@ -130,7 +130,7 @@
 
         .tab.active {
             color: #ffffff;
-            background: linear-gradient(180deg, rgba(35, 160, 109, 0.95), rgba(16, 89, 85, 0.95));
+            background: linear-gradient(180deg, rgba(35, 160, 109, 0.95), rgba(16, 89, 85, 0.95)); /* 背景颜色 - Tab按钮选中态 */
             border-color: rgba(93, 232, 218, 0.5);
             box-shadow: 0 0 14px rgba(48, 255, 201, 0.16), inset 0 0 22px rgba(122, 255, 225, 0.1);
         }
@@ -160,7 +160,7 @@
             border-radius: 10px;
             display: grid;
             place-items: center;
-            background: linear-gradient(180deg, rgba(14, 86, 151, 0.94), rgba(7, 49, 98, 0.96));
+            background: linear-gradient(180deg, rgba(14, 86, 151, 0.94), rgba(7, 49, 98, 0.96)); /* 背景颜色 - 齿轮设置按钮 */
             border: 1px solid rgba(76, 186, 255, 0.22);
             font-size: 18px;
             box-shadow: var(--shadow);
@@ -198,7 +198,7 @@
         }
 
         .panel {
-            background: linear-gradient(180deg, rgba(5, 20, 44, 0.96), rgba(3, 13, 29, 0.96));
+            background: linear-gradient(180deg, rgba(9, 33, 68, 0.96), rgba(8, 31, 65, 0.96)); /* 背景颜色 - 面板卡片主体 */
             border: 1px solid rgba(53, 169, 255, 0.18);
             box-shadow: var(--shadow);
             position: relative;
@@ -212,7 +212,7 @@
             right: 0;
             top: 0;
             height: 2px;
-            background: linear-gradient(90deg, transparent, rgba(42, 211, 255, 0.9), transparent);
+            background: linear-gradient(90deg, transparent, rgba(42, 211, 255, 0.9), transparent); /* 背景颜色 - 面板顶部发光线 */
         }
 
         .panel-title {
@@ -224,7 +224,7 @@
             font-size: 13px;
             font-weight: 700;
             color: #dff5ff;
-            background: linear-gradient(180deg, rgba(7, 44, 92, 0.72), rgba(3, 22, 45, 0.3));
+            background: linear-gradient(180deg, rgba(7, 44, 92, 0.72), rgba(3, 22, 45, 0.3)); /* 背景颜色 - 面板标题栏 */
             border-bottom: 1px solid rgba(53, 169, 255, 0.12);
         }
 
@@ -238,7 +238,7 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: var(--cyan);
+            background: var(--cyan);               /* 背景颜色 - 标题前小圆点 */
             box-shadow: 0 0 12px rgba(36, 223, 255, 0.6);
         }
 
@@ -260,7 +260,7 @@
             width: 10px;
             height: 3px;
             border-radius: 3px;
-            background: currentColor;
+            background: currentColor;              /* 背景颜色 - 图例小色条 */
             display: inline-block;
         }
 
@@ -351,7 +351,7 @@
             min-height: 0;
             border: none;
             display: block;
-            background: #04112b;
+            background: #04112b;                    /* 背景颜色 - 场景iframe底色 */
             z-index: 1;
         }
 
@@ -408,7 +408,7 @@
         .glow-card, .tile, .icon-tile, .delivery-card, .mini-tile, .days-card {
             min-width: 0;
             border: 1px solid rgba(62, 170, 255, 0.14);
-            background: linear-gradient(180deg, rgba(8, 27, 55, 0.95), rgba(4, 18, 36, 0.95));
+            background: linear-gradient(180deg, rgba(8, 27, 55, 0.95), rgba(4, 18, 36, 0.95)); /* 背景颜色 - 数据卡片通用底色 */
             box-shadow: inset 0 0 18px rgba(36, 223, 255, 0.05);
             position: relative;
             overflow: hidden;
@@ -418,7 +418,7 @@
             content: "";
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.08), transparent 30%);
+            background: radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.08), transparent 30%); /* 背景颜色 - 卡片顶部高光 */
             pointer-events: none;
         }
 
@@ -484,7 +484,7 @@
             align-items: center;
             justify-content: space-between;
             padding: 10px;
-            background: linear-gradient(90deg, rgba(3, 35, 61, 0.9), rgba(9, 57, 95, 0.55), rgba(3, 18, 34, 0.92));
+            background: linear-gradient(90deg, rgba(3, 35, 61, 0.9), rgba(9, 57, 95, 0.55), rgba(3, 18, 34, 0.92)); /* 背景颜色 - 今日数据tile */
         }
 
         .tile-name {
@@ -516,7 +516,7 @@
             display: grid;
             place-items: center;
             font-size: 22px;
-            background: linear-gradient(180deg, rgba(25, 193, 255, 0.28), rgba(8, 57, 96, 0.65));
+            background: linear-gradient(180deg, rgba(25, 193, 255, 0.28), rgba(8, 57, 96, 0.65)); /* 背景颜色 - 图标指标小方块 */
             color: var(--cyan-soft);
             box-shadow: inset 0 -12px 0 rgba(0, 0, 0, 0.15);
         }
@@ -655,7 +655,7 @@
         .progress-line {
             height: 4px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.08);  /* 背景颜色 - 进度条轨道底色 */
             position: relative;
             overflow: hidden;
         }
@@ -804,9 +804,17 @@
         }
 
         .table th {
-            color: #99bada;
+            color: #cfd6e6;
             font-weight: 600;
-            background: rgba(255, 255, 255, 0.03);
+            background: rgba(98, 104, 132, 0.42);  /* 背景颜色 - 表头行底色 */
+        }
+
+        .table tbody tr td {
+            background: rgba(88, 96, 118, 0.32);   /* 背景颜色 - 表格数据行底色 */
+        }
+
+        .table tbody tr:hover td {
+            background: rgba(104, 112, 136, 0.38);  /* 背景颜色 - 表格行悬停态 */
         }
 
         .table tr:last-child td {
@@ -1760,8 +1768,35 @@ function formatOverviewMetric(item) {
 
             return `
         <div class="hazard-node" style="left:${nodeX}%;top:${nodeY}%;color:${item.color}">源</div>
-        <div class="hazard-label ${align}" style="left:${labelX}%;top:${labelY}%;color:${item.color}"><span>${displayName}</span><strong>${Number(item.value).toFixed(2)}%</strong></div>`;
+        <div class="hazard-label ${align}" style="left:${labelX}%;top:${labelY}%;color:${item.color}"><span>${displayName}</span><strong>${Number(item.value).toFixed(2)}</strong></div>`;
         }).join('')}</div></div></section>`;
+    }
+
+    /**
+     * 行状态判断函数 —— 后续改判断标准只需修改这里
+     *
+     * @param {Array} row      当前行数据，格式为 [序号, 名称, 数值, ...]
+     * @param {string} title   所属模块标题，可用于区分不同模块的规则
+     * @returns {'normal'|'error'}
+     *
+     * 【后续改规则示例】：
+     *   设备运载情况：row[2] 为数值列
+     *     - 正常：0 ~ 100（视具体设备而定）
+     *     - 异常：< 0 或 > 阈值
+     *
+     *   气体检测：row[2] 为浓度值
+     *     - 正常：0 ~ 50 ppm（示例，请根据实际标准调整）
+     *     - 异常：> 50 ppm
+     *
+     *   改法示例（取消注释并修改阈值即可）：
+     *     const val = parseFloat(row[2]);
+     *     if (title === '气体检测' && val > 50) return 'error';
+     *     if (title === '设备运载情况' && val > 100) return 'error';
+     */
+    function getRowStatus(row, title) {
+        // ---- 占位逻辑：当前默认所有行都是正常 ----
+        // 后续在这里替换为真实业务规则
+        return 'normal';
     }
 
     function renderStatusTable(title, rows = [], legend = ['正常', '异常'], columns = ['序号', '名称', '数值'], extraClass = '') {
@@ -1771,7 +1806,13 @@ function formatOverviewMetric(item) {
         const legendHtml = safeLegend.length ? `<div class="panel-legend"><span class="legend-pill" style="color:#34f2a1">${safeLegend[0] || ''}</span><span class="legend-pill" style="color:#ff4f6d">${safeLegend[1] || ''}</span></div>` : '';
         return `<section class="panel ${extraClass || ''}">${titleBar(title, legendHtml)}<div class="panel-body"><div class="table-wrap"><table class="table"><thead><tr>${safeColumns.map(col => `<th>${col}</th>`).join('')}</tr></thead><tbody>${safeRows.map(r => {
             const row = Array.isArray(r) ? r : [];
-            return `<tr>${safeColumns.map((_, index) => `<td>${row[index] ?? ''}</td>`).join('')}</tr>`;
+            // 调用状态判断函数，返回 'normal' 或 'error'
+            const status = getRowStatus(row, title);
+            // 正常：绿色；异常：红色。如需调整颜色，改这两个值即可
+            const rowColor = status === 'error' ? '#ff4f6d' : '#34f2a1';
+            // return `<tr style="color:${rowColor}">${safeColumns.map((_, index) => `<td>${row[index] ?? ''}</td>`).join('')}</tr>`;
+            return `<tr>${safeColumns.map((_, index) => `<td style="color:${rowColor}">${row[index] ?? ''}</td>`).join('')}</tr>`;
+
         }).join('')}</tbody></table></div></div></section>`;
     }
 
