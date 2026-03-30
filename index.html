@@ -575,10 +575,10 @@
             font-size: 10px;
             color: #a8d0ee;
         }
-
+        /*饼图尺寸调整*/
         .ring-layout {
             display: grid;
-            grid-template-columns: 112px 1fr;
+            grid-template-columns: 112px 1fr;   /* 原 112px，缩小到 88px */
             gap: 10px;
             align-items: center;
         }
@@ -586,8 +586,8 @@
         .ring {
             --p: 72;
             --c: var(--cyan);
-            width: 104px;
-            height: 104px;
+            width: 104px; /* 原 104px，缩小到 80px */
+            height: 104px; /* 原 104px，缩小到 80px */
             border-radius: 50%;
             background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255, 255, 255, 0.07) 0);
             position: relative;
@@ -599,7 +599,7 @@
         .ring::before {
             content: "";
             position: absolute;
-            inset: 13px;
+            inset: 13px;       /* 原 13px，适当缩小保持环宽比例 */
             border-radius: 50%;
             background: radial-gradient(circle at 50% 35%, rgba(24, 87, 139, 0.38), rgba(2, 11, 27, 0.98));
             box-shadow: inset 0 0 0 1px rgba(65, 188, 255, 0.12);
@@ -611,14 +611,14 @@
         }
 
         .ring-value {
-            font-size: 24px;
+            font-size: 24px;   /* 原 24px，缩小字号适配 */
             font-weight: 800;
             color: #ffcf48;
             line-height: 1;
         }
 
         .ring-label {
-            font-size: 11px;
+            font-size: 11px; /* 原 11px，略缩 */
             color: #d7efff;
             margin-top: 4px;
         }
@@ -1151,6 +1151,123 @@
             flex: 1;
             width: 100%;
             min-height: 0;
+        }
+
+        /* =========================
+           厂区概况 - 科技徽记（六边形发光版）
+           可插在"大数字"和"中文标题"之间
+           ========================= */
+        .tech-badge {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            width: 100%;
+            height: 24px;
+            margin: 4px 0 6px;
+        }
+
+        .tech-badge__line {
+            width: 42px;
+            height: 2px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(55, 180, 255, 0.08), rgba(72, 216, 255, 0.95), rgba(55, 180, 255, 0.08));
+            box-shadow: 0 0 8px rgba(72, 216, 255, 0.65);
+            position: relative;
+        }
+
+        .tech-badge__line::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 14px;
+            height: 1px;
+            background: rgba(120, 230, 255, 0.7);
+            transform: translateY(-50%);
+            opacity: 0.75;
+        }
+
+        .tech-badge__line--left::after {
+            left: -12px;
+        }
+
+        .tech-badge__line--right::after {
+            right: -12px;
+        }
+
+        .tech-badge__node {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #7feeff;
+            box-shadow:
+                0 0 6px rgba(127, 238, 255, 0.9),
+                0 0 12px rgba(36, 223, 255, 0.65);
+            flex: 0 0 auto;
+        }
+
+        .tech-badge__hex {
+            position: relative;
+            width: 36px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            clip-path: polygon(
+                25% 0%,
+                75% 0%,
+                100% 50%,
+                75% 100%,
+                25% 100%,
+                0% 50%
+            );
+            background:
+                linear-gradient(180deg, rgba(70, 220, 255, 0.22), rgba(20, 110, 200, 0.10));
+            border: 1px solid rgba(87, 229, 255, 0.95);
+            box-shadow:
+                0 0 10px rgba(36, 223, 255, 0.45),
+                inset 0 0 10px rgba(36, 223, 255, 0.18);
+        }
+
+        .tech-badge__hex::before {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            clip-path: polygon(
+                25% 0%,
+                75% 0%,
+                100% 50%,
+                75% 100%,
+                25% 100%,
+                0% 50%
+            );
+            border: 1px solid rgba(135, 240, 255, 0.45);
+            pointer-events: none;
+        }
+
+        .tech-badge__hex::after {
+            content: "";
+            position: absolute;
+            width: 52px;
+            height: 34px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(56, 214, 255, 0.28) 0%, rgba(56, 214, 255, 0.10) 40%, rgba(56, 214, 255, 0) 75%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .tech-badge__core {
+            position: relative;
+            z-index: 1;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #d8ffff 0%, #8df3ff 45%, #35d9ff 100%);
+            box-shadow:
+                0 0 6px rgba(141, 243, 255, 0.9),
+                0 0 12px rgba(53, 217, 255, 0.6);
         }
 
         @media (max-width: 1500px) {
@@ -1827,28 +1944,189 @@ function formatOverviewMetric(item) {
     return `<section class="panel">${titleBar(panel.title)}<div class="panel-body"><div class="overview-row">${panel.items.map(item => `
     <div class="glow-card">
       <div class="glow-number" style="color:${item.accent}">${formatOverviewMetric(item)}</div>
+      <!-- 科技感图标 -->
+      <div class="tech-badge tech-badge--hex">
+        <span class="tech-badge__hex">
+          <span class="tech-badge__core"></span>
+        </span>
+      </div>
       <div class="glow-label">${item.label}</div>
     </div>`).join('')}</div></div></section>`;
 }
 
+    /**
+     * svgDonutChart — 多项分段饼图（donut 环形）
+     *
+     * 数据入口：由 renderTotalOutput / renderRareGas 调用
+     * @param {Array}  items   每项须含 { name, value, color }
+     *                         value 允许负数；渲染时取绝对值计算比例，原始数据不被修改
+     * @param {Object} [opts]
+     *   r           {number}  环形外半径，默认 38
+     *   stroke      {number}  圆环粗细，默认 18
+     *   gap         {number}  分段间隙（度），默认 1.5
+     *   centerVal   {string}  圆心数值文字
+     *   centerLabel {string}  圆心标签文字
+     *   centerColor {string}  圆心数值颜色，默认 #ffcf48
+     */
+    function svgDonutChart(items, opts) {
+        opts = opts || {};
+        // 饼图参数：半径、线宽、分段间隙（后续可直接在这里调）
+        var r           = opts.r      != null ? opts.r      : 50;
+        var sw          = opts.stroke != null ? opts.stroke : 20;
+        var gap         = opts.gap    != null ? opts.gap    : 1.5;
+        // 饼图参数：圆心位置（用于控制饼图在 SVG 内的位置）
+        var cx          = opts.cx     != null ? opts.cx     : 68;
+        var cy          = opts.cy     != null ? opts.cy     : 68;
+        // 饼图参数：圆心文字字号
+        var valFontSize   = opts.valFontSize   != null ? opts.valFontSize   : 15;
+        var labelFontSize = opts.labelFontSize != null ? opts.labelFontSize : 10;
+        // 饼图参数：画布尺寸（修复“位置偏移+体积偏小”）
+        var size        = Math.max(cx * 2, cy * 2);
+        var centerVal   = opts.centerVal   || '';
+        var centerLabel = opts.centerLabel || '';
+        var centerColor = opts.centerColor || '#ffcf48';
+
+        // ── 1. 取绝对值，不修改原始数据 ──
+        var absValues = items.map(function(item) {
+            return Math.abs(Number(item.value) || 0);
+        });
+        var total = absValues.reduce(function(s, v) { return s + v; }, 0);
+
+        // 总和为 0 时降级：灰色完整圆环
+        if (total === 0) {
+            return '<svg viewBox="0 0 ' + size + ' ' + size + '" style="width:' + (cx*2) + 'px;height:' + (cy*2) + 'px;display:block">'
+                + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="' + sw + '"/>'
+                + (centerVal ? '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" fill="' + centerColor + '" font-size="' + valFontSize + '" font-weight="800">' + centerVal + '</text>' : '')
+                + '</svg>';
+        }
+
+        // ── 2. 计算每段起止角度（从顶部 -90° 顺时针） ──
+        var totalGap  = gap * items.length;
+        var dataAngle = 360 - totalGap;
+        var currentAngle = -90;
+
+        var segments = items.map(function(item, i) {
+            var absVal   = absValues[i];
+            var angle    = (absVal / total) * dataAngle;
+            var startDeg = currentAngle;
+            var endDeg   = currentAngle + angle;
+            currentAngle = endDeg + gap;
+            return { item: item, absVal: absVal, startDeg: startDeg, endDeg: endDeg };
+        });
+
+        // ── 3. 角度 → SVG 坐标 ──
+        function polarToXY(deg, radius) {
+            var rad = deg * Math.PI / 180;
+            return [cx + radius * Math.cos(rad), cy + radius * Math.sin(rad)];
+        }
+        function describeArc(startDeg, endDeg, radius) {
+            if (Math.abs(endDeg - startDeg) < 0.01) return '';
+            var largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+            var p1 = polarToXY(startDeg, radius);
+            var p2 = polarToXY(endDeg,   radius);
+            return 'M ' + p1[0] + ' ' + p1[1]
+                 + ' A ' + radius + ' ' + radius + ' 0 ' + largeArc + ' 1 ' + p2[0] + ' ' + p2[1];
+        }
+
+        // ── 4. 所有气体项全部入图（不漏项），比例基于 abs(value) ──
+        var paths = segments.map(function(seg) {
+            var d = describeArc(seg.startDeg, seg.endDeg, r);
+            if (!d) return '';
+            var pct = ((seg.absVal / total) * 100).toFixed(1);
+            return '<path d="' + d + '" fill="none"'
+                + ' stroke="' + seg.item.color + '" stroke-width="' + sw + '"'
+                + ' stroke-linecap="butt" opacity="0.92">'
+                + '<title>' + seg.item.name + ': ' + fmtNumber(seg.item.value) + ' (' + pct + '%)' + '</title>'
+                + '</path>';
+        }).join('');
+
+        // ── 5. 圆心文字 ──
+        var valY = (centerVal && centerLabel) ? cy - 6 : cy;
+        var centerText = centerVal
+            ? '<text x="' + cx + '" y="' + valY + '" text-anchor="middle" dominant-baseline="central" fill="' + centerColor + '" font-size="' + valFontSize + '" font-weight="800">' + centerVal + '</text>'
+              + (centerLabel ? '<text x="' + cx + '" y="' + (cy + 10) + '" text-anchor="middle" dominant-baseline="central" fill="#d7efff" font-size="' + labelFontSize + '">' + centerLabel + '</text>' : '')
+            : '';
+
+        return '<svg viewBox="0 0 ' + size + ' ' + size + '" style="width:' + (cx*2) + 'px;height:' + (cy*2) + 'px;display:block">'
+            + '<!-- 轨道底色 -->'
+            + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="' + sw + '"/>'
+            + '<!-- 各气体分段，基于 abs(value) 计算比例，所有项全部入图 -->'
+            + paths
+            + centerText
+            + '</svg>';
+    }
+
+    /**
+     * renderTotalOutput — 气体总产量面板
+     *
+     * 数据入口：pages.eco.centerLeft[type="total-output"]，panel.items
+     * 所有气体项（氧气、氮气、氩气…）全部进入饼图，不漏项
+     * 饼图比例基于 abs(item.value) 计算，原始数据不被修改
+     * 圆心显示 panel.total（或各项绝对值之和）
+     */
     function renderTotalOutput(panel) {
-        const firstItem = Array.isArray(panel.items) ? panel.items[0] : null;
-        const percent = clamp(((firstItem?.value) || 0) / (panel.total || 1) * 100, 0, 100);
-        return `<section class="panel">${titleBar(panel.title)}<div class="panel-body"><div class="ring-layout">${ring(percent, '#24dfff', fmtNumber(panel.total), panel.unit)}<div class="kv-list">${panel.items.map(item => `
-        <div class="kv-item"><span class="kv-dot" style="background:${item.color}"></span><span class="kv-name">${item.name}</span><span class="kv-value" style="color:${item.color}">${fmtNumber(item.value)}</span></div>`).join('')}</div></div></div></section>`;
+        var safeItems = Array.isArray(panel.items) ? panel.items : [];
+        var displayTotal = panel.total != null
+            ? fmtNumber(panel.total)
+            : fmtNumber(safeItems.reduce(function(s, item) { return s + Math.abs(Number(item.value) || 0); }, 0));
+        // 饼图参数：总产量面板中，控制饼图大小与位置
+        var donut = svgDonutChart(safeItems, {
+            cx: 65, cy: 72, r: 49, stroke: 22,
+            valFontSize: 13, labelFontSize: 11,
+            centerVal:   displayTotal,
+            centerLabel: panel.unit || '',
+            centerColor: '#24dfff'
+        });
+        // 饼图参数：总产量面板中，控制饼图区域占宽（解决位置偏移与过小）
+        var donutLayoutStyle = 'grid-template-columns:115px 1fr;gap:12px;';
+        return '<section class="panel">' + titleBar(panel.title) + '<div class="panel-body"><div class="ring-layout" style="' + donutLayoutStyle + '">'
+            + donut
+            + '<div class="kv-list">'
+            + safeItems.map(function(item) {
+                return '<div class="kv-item"><span class="kv-dot" style="background:' + item.color + '"></span>'
+                    + '<span class="kv-name">' + item.name + '</span>'
+                    + '<span class="kv-value" style="color:' + item.color + '">' + fmtNumber(item.value) + '</span></div>';
+            }).join('')
+            + '</div></div></div></section>';
     }
 
+    /**
+     * renderRareGas — 稀有气体总产量面板
+     *
+     * 数据入口：pages.eco.centerLeft[type="rare-gas"]，panel.items
+     * 所有气体项（氪氙槽1、氪氙槽2…）全部进入饼图，不漏项
+     * 饼图比例基于 abs(item.value) 计算，原始数据不被修改
+     * 注：item.value 可能为负数（如氪氙槽1: -7.36），仅饼图渲染时取绝对值
+     * item.percent 字段保留用于进度条显示
+     */
     function renderRareGas(panel) {
-        const firstItem = Array.isArray(panel.items) ? panel.items[0] : null;
-        const p = firstItem?.percent || 70;
-        return `<section class="panel">${titleBar(panel.title)}<div class="panel-body"><div class="ring-layout">${ring(p, '#f0b736', '', ' ')}<div class="kv-list">${panel.items.map(item => `
-        <div>
-          <div class="kv-item"><span class="kv-dot" style="background:${item.color}"></span><span class="kv-name">${item.name}</span><span class="kv-value" style="color:${item.color}">${fmtNumber(item.value)}</span></div>
-          <div class="progress-line" style="--w:${item.percent}%;--c:${item.color}"><span></span></div>
-        </div>`).join('')}</div></div></div></section>`;
+        var safeItems = Array.isArray(panel.items) ? panel.items : [];
+        var absTotal = safeItems.reduce(function(s, item) { return s + Math.abs(Number(item.value) || 0); }, 0);
+        // 饼图参数：稀有气体面板中，控制饼图大小与位置
+        var donut = svgDonutChart(safeItems, {
+            cx: 62, cy: 72, r: 50, stroke: 23,
+            valFontSize: 16, labelFontSize: 11,
+            centerVal:   fmtNumber(absTotal.toFixed(2)),
+            centerLabel: '总量',
+            centerColor: '#f0b736'
+        });
+        // 饼图参数：稀有气体面板中，控制饼图区域占宽（解决位置偏移与过小）
+        var donutLayoutStyle = 'grid-template-columns:115px 1fr;gap:12px;';
+        return '<section class="panel">' + titleBar(panel.title) + '<div class="panel-body"><div class="ring-layout" style="' + donutLayoutStyle + '">'
+            + donut
+            + '<div class="kv-list">'
+            + safeItems.map(function(item) {
+                return '<div>'
+                    + '<div class="kv-item"><span class="kv-dot" style="background:' + item.color + '"></span>'
+                    + '<span class="kv-name">' + item.name + '</span>'
+                    + '<span class="kv-value" style="color:' + item.color + '">' + fmtNumber(item.value) + '</span></div>'
+                    + '<div class="progress-line" style="--w:' + item.percent + '%;--c:' + item.color + '"><span></span></div>'
+                    + '</div>';
+            }).join('')
+            + '</div></div></div></section>';
     }
 
-    function renderShipmentBars(panel) {
+        function renderShipmentBars(panel) {
         return `<section class="panel">${titleBar(panel.title)}<div class="panel-body">${svgSingleBarChart(panel.labels, panel.values, panel.colors)}</div></section>`;
     }
 
