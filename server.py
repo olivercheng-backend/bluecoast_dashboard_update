@@ -1,4 +1,4 @@
-"""
+﻿"""
 3.17号版本
 
 试一试同步情况
@@ -88,7 +88,8 @@ cache_lock = threading.Lock()
 # False = 走本地 mock
 # True  = 走客户真实接口
 # =========================
-USE_REAL_API = False
+USE_REAL_API = True
+
 
 # =========================
 # 客户接口地址
@@ -103,7 +104,7 @@ USE_REAL_API = False
 BASE_URL = "http://10.80.144.205:8080/Servletweb"
 
 # 请求超时时间（秒）
-REQUEST_TIMEOUT = 6
+REQUEST_TIMEOUT = 1.5
 
 
 # =========================
@@ -703,8 +704,12 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    host = "127.0.0.1"
+    host = "0.0.0.0"
     port = 8000
+
+    print(f"服务监听地址: {host}:{port}")
+    print(f"本机访问地址: http://127.0.0.1:{port}")
+    print(f"本机访问地址: http://localhost:{port}")
 
     print(f"Dashboard demo running at http://{host}:{port}")
     print(f"USE_REAL_API = {USE_REAL_API}")
