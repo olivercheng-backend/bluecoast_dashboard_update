@@ -1,4 +1,4 @@
-"""
+﻿"""
 3.17号版本
 
 试一试同步情况
@@ -88,7 +88,7 @@ cache_lock = threading.Lock()
 # False = 走本地 mock
 # True  = 走客户真实接口
 # =========================
-USE_REAL_API = False
+USE_REAL_API = True
 
 # =========================
 # 客户接口地址
@@ -703,7 +703,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    host = "127.0.0.1"
+    host = "0.0.0.0"
     port = 8000
 
     print(f"Dashboard demo running at http://{host}:{port}")
