@@ -178,13 +178,19 @@ def to_number(value):
             return int(value)
         return value
 
-    text = str(value).strip().replace(",", "")
+    text = str(value).strip().replace(",", "").replace("：", ":")
     try:
         num = float(text)
         if num.is_integer():
             return int(num)
         return num
     except Exception:
+        m = re.search(r"[-+]?\d+(?:\.\d+)?", text)
+        if m:
+            num = float(m.group(0))
+            if num.is_integer():
+                return int(num)
+            return num
         return value
 
 
@@ -361,18 +367,23 @@ def normalize_name_value_list(raw, fallback_prefix="项目"):
             name = pick(
                 item,
                 "DataName", "dataName",
+                "HazardName", "hazardName",
+                "GasName", "gasName",
                 "name", "Name",
                 "label", "Label",
                 "title", "Title",
                 "mc", "MC",
                 "pointName", "PointName",
-                "gasName", "GasName",
+                
                 default=f"{fallback_prefix}{i + 1}"
             )
 
             value = pick(
                 item,
                 "Datas", "datas",
+                "DataNum", "dataNum",
+                "HazardPercent", "hazardPercent",
+                "GasValue", "gasValue",
                 "value", "Value",
                 "val", "Val",
                 "num", "Num",
@@ -490,6 +501,8 @@ def find_summary_value(raw, keywords):
             name = pick(
                 item,
                 "DataName", "dataName",
+                "HazardName", "hazardName",
+                "GasName", "gasName",
                 "name", "Name",
                 "label", "Label",
                 "title", "Title",
@@ -500,6 +513,9 @@ def find_summary_value(raw, keywords):
                 value = pick(
                     item,
                     "Datas", "datas",
+                "DataNum", "dataNum",
+                "HazardPercent", "hazardPercent",
+                "GasValue", "gasValue",
                     "value", "Value",
                     "val", "Val",
                     "num", "Num",
