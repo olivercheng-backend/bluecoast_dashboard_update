@@ -1,4 +1,4 @@
-﻿"""
+"""
 3.17号版本
 
 试一试同步情况
@@ -63,6 +63,7 @@ if __name__ == '__main__':
 
 # 3.18号版本
 import json
+import re
 import time
 import threading
 from pathlib import Path
@@ -247,6 +248,56 @@ def ensure_list(payload):
 # =========================
 # 请求单个接口 JSON
 # =========================
+# =========================
+# JSON 容错解析：兼容中文引号、尾逗号、包裹脏字符
+# =========================
+def clean_nonstandard_json_text(text):
+    if text is None:
+        return ""
+
+    s = str(text).strip().lstrip("\ufeff")
+
+    # 常见中文/智能引号替换
+    s = (
+        s.replace("“", '"')
+         .replace("”", '"')
+         .replace("‘", "'")
+         .replace("’", "'")
+    )
+
+    # 如果前后夹杂了非 JSON 文本，尽量截出 JSON 主体
+    if s and s[0] not in "[{":
+        first_obj = s.find("{")
+        first_arr = s.find("[")
+        starts = [i for i in (first_obj, first_arr) if i >= 0]
+        if starts:
+            s = s[min(starts):]
+
+    if s:
+        last_end = max(s.rfind("}"), s.rfind("]"))
+        if last_end >= 0:
+            s = s[: last_end + 1]
+
+    # 去掉对象/数组结束前的尾逗号：{"a":1,} / [1,2,]
+    s = re.sub(r",\s*([}\]])", r"\1", s)
+
+    return s
+
+
+def parse_json_tolerant(text):
+    last_err = None
+
+    for candidate in (text, clean_nonstandard_json_text(text)):
+        if candidate is None:
+            continue
+        try:
+            return json.loads(candidate)
+        except Exception as e:
+            last_err = e
+
+    raise last_err or ValueError("JSON 解析失败")
+
+
 def fetch_json(url):
     resp = requests.get(url, timeout=REQUEST_TIMEOUT)
     resp.raise_for_status()
@@ -257,7 +308,7 @@ def fetch_json(url):
     except Exception:
         # 某些客户接口可能返回编码怪异文本
         resp.encoding = resp.apparent_encoding or "utf-8"
-        return json.loads(resp.text)
+        return parse_json_tolerant(resp.text)
 
 
 # =========================
