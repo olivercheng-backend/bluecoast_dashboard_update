@@ -1039,18 +1039,18 @@ function formatOverviewMetric(item) {
     }
 
     function renderPage(page, shared) {
-    // eco 页不再走“整块拼 HTML + 整块重绘”
-    // 改成：先渲染一次外壳，后续只更新局部区域
-    if (state.activeTab === 'eco') return renderEcoShell(page);
+    // Unity页面不再走“整块拼 HTML + 整块重绘”
+    // 改成：先渲染一次外壳，后续只更新局部区域，避免Unity槽位被销毁
+    if (isUnityPage()) return renderUnityDashboardShell(page);
 
     if (page.type === 'gallery') return renderGallery(page);
     if (page.type === 'dual-gallery') return renderDualGallery(page);
     return renderDefaultPage(page, shared);
 }
 
-// eco 页：只负责渲染一次“骨架”
-// 后面 5 分钟刷新时，不再重建这一整块
-function renderEcoShell(page) {
+// Unity页面：只负责渲染一次“骨架”
+// 前三页切换和 5 分钟刷新时，只更新局部数据，不重建中间Unity槽位
+function renderUnityDashboardShell(page) {
     const leftColumnClass = page.layout === 'eco-optimized'
         ? 'left-column eco-left-column'
         : 'left-column';
@@ -1060,33 +1060,46 @@ function renderEcoShell(page) {
         : 'right-stack stack';
 
     return `
-    <div id="eco-shell" class="main dashboard-mode">
-      <div class="${leftColumnClass}">
-        <div id="eco-left-image-slot" style="display:contents"></div>
-        <div id="eco-hazard-slot" style="display:contents"></div>
-        <div id="eco-gas-slot" style="display:contents"></div>
+    <div id="unity-dashboard-shell" class="main dashboard-mode">
+      <div id="unity-left-column" class="${leftColumnClass}">
+        <div id="unity-left-image-slot" style="display:contents"></div>
+        <div id="unity-hazard-slot" style="display:contents"></div>
+        <div id="unity-gas-slot" style="display:contents"></div>
       </div>
 
       <div class="center-wrap">
-        <div id="eco-center-left-slot" class="center-side stack"></div>
+        <div id="unity-center-left-slot" class="center-side stack"></div>
         <section id="unity-scene-slot" class="scene-panel unity-scene"></section>
       </div>
 
       <div class="right-wrap">
-        <div id="eco-right-panels-slot" class="${rightStackClass}"></div>
-        <div id="eco-video-slot"></div>
+        <div id="unity-right-panels-slot" class="${rightStackClass}"></div>
+        <div id="unity-video-slot"></div>
       </div>
     </div>`;
 }
 
-// eco 页：每次刷新数据时，只更新这些局部区域
-function updateEcoLiveRegions(page, shared) {
-    const leftImageSlot = document.getElementById('eco-left-image-slot');
-    const hazardSlot = document.getElementById('eco-hazard-slot');
-    const gasSlot = document.getElementById('eco-gas-slot');
-    const centerLeftSlot = document.getElementById('eco-center-left-slot');
-    const rightPanelsSlot = document.getElementById('eco-right-panels-slot');
-    const videoSlot = document.getElementById('eco-video-slot');
+// Unity页面：每次切页或刷新数据时，只更新这些局部区域
+function updateUnityDashboardLiveRegions(page, shared) {
+    const leftColumn = document.getElementById('unity-left-column');
+    const leftImageSlot = document.getElementById('unity-left-image-slot');
+    const hazardSlot = document.getElementById('unity-hazard-slot');
+    const gasSlot = document.getElementById('unity-gas-slot');
+    const centerLeftSlot = document.getElementById('unity-center-left-slot');
+    const rightPanelsSlot = document.getElementById('unity-right-panels-slot');
+    const videoSlot = document.getElementById('unity-video-slot');
+
+    if (leftColumn) {
+        leftColumn.className = page.layout === 'eco-optimized'
+            ? 'left-column eco-left-column'
+            : 'left-column';
+    }
+
+    if (rightPanelsSlot) {
+        rightPanelsSlot.className = page.layout === 'eco-optimized'
+            ? 'right-stack stack eco-right-stack'
+            : 'right-stack stack';
+    }
 
     if (leftImageSlot) {
         leftImageSlot.innerHTML = renderImagePanel(shared.leftImageTitle, shared.leftImages);
@@ -1163,9 +1176,64 @@ function ensureAppShell() {
 
       <div id="page-root"></div>
 
-      <!-- Unity 暂存区：切换页面/刷新时先把 iframe 挪到这里，避免被 innerHTML 销毁 -->
-      <div id="unity-parking" style="display:none"></div>
+      <!-- Unity 暂存区：离开Unity页面时放到屏幕外，不能 display:none，否则Unity WebGL可能重新加载 -->
+      <div id="unity-parking" class="scene-panel unity-scene" style="position:fixed;left:-100000px;top:0;width:810px;height:1000px;visibility:hidden;overflow:hidden;pointer-events:none;"></div>
     </div>`;
+}
+
+// 页面分层：Unity层常驻不销毁；非Unity页面渲染到另一层，避免移动/重建Unity iframe
+function ensurePageLayers() {
+    const pageRoot = document.getElementById('page-root');
+    if (!pageRoot) return {};
+
+    pageRoot.style.position = 'relative';
+    pageRoot.style.height = 'calc(1080px - 58px)';
+    pageRoot.style.overflow = 'hidden';
+
+    let unityRoot = document.getElementById('unity-page-root');
+    let nonUnityRoot = document.getElementById('non-unity-page-root');
+
+    if (!unityRoot) {
+        unityRoot = document.createElement('div');
+        unityRoot.id = 'unity-page-root';
+        unityRoot.style.position = 'absolute';
+        unityRoot.style.inset = '0';
+        pageRoot.appendChild(unityRoot);
+    }
+
+    if (!nonUnityRoot) {
+        nonUnityRoot = document.createElement('div');
+        nonUnityRoot.id = 'non-unity-page-root';
+        nonUnityRoot.style.position = 'absolute';
+        nonUnityRoot.style.inset = '0';
+        nonUnityRoot.style.display = 'none';
+        pageRoot.appendChild(nonUnityRoot);
+    }
+
+    return { pageRoot, unityRoot, nonUnityRoot };
+}
+
+// 显示Unity层：不重建中间面板，Unity iframe 保持在原 scene-panel 内
+function showUnityPageLayer(unityRoot, nonUnityRoot) {
+    if (unityRoot) {
+        unityRoot.style.visibility = 'visible';
+        unityRoot.style.pointerEvents = 'auto';
+    }
+    if (nonUnityRoot) {
+        nonUnityRoot.style.display = 'none';
+        nonUnityRoot.innerHTML = '';
+    }
+}
+
+// 显示非Unity层：Unity层只隐藏，不移动iframe、不display:none、不销毁
+function showNonUnityPageLayer(unityRoot, nonUnityRoot) {
+    if (unityRoot) {
+        unityRoot.style.visibility = 'hidden';
+        unityRoot.style.pointerEvents = 'none';
+    }
+    if (nonUnityRoot) {
+        nonUnityRoot.style.display = 'block';
+    }
 }
 
 // 在刷新 page-root 前，先把 Unity iframe 挪到外面的暂存区
@@ -1174,6 +1242,14 @@ function moveUnityFrameToParking() {
     if (!parking || !unityPersistentFrame) return;
 
     if (unityPersistentFrame.parentNode !== parking) {
+        const slot = document.getElementById('unity-scene-slot');
+        if (slot) {
+            const rect = slot.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                parking.style.width = rect.width + 'px';
+                parking.style.height = rect.height + 'px';
+            }
+        }
         console.log('[Unity外层] 挪到 parking：', unityPersistentFrame.dataset.instanceId);
         parking.appendChild(unityPersistentFrame);
     }
@@ -1207,12 +1283,12 @@ function mountUnityFrameIfNeeded() {
 
     // 只初始化一次整体外壳
     ensureAppShell();
+    const { unityRoot, nonUnityRoot } = ensurePageLayers();
 
     const {meta, navigation, shared, pages} = state.data;
     const currentPage = pages[state.activeTab];
 
     const tabsRoot = document.getElementById('tabs-root');
-    const pageRoot = document.getElementById('page-root');
     const metaText = document.querySelector('.meta-text');
 
     // 先更新顶部 tabs
@@ -1227,35 +1303,30 @@ function mountUnityFrameIfNeeded() {
 
     // =========================
     // 关键修复：
-    // eco 页只渲染一次骨架，后续只更新局部，不重建 pageRoot
+    // 前三页共用一个稳定骨架，切页只更新局部，不重建Unity槽位
     // =========================
-    if (state.activeTab === 'eco') {
-        const ecoShell = document.getElementById('eco-shell');
+    if (isUnityPage()) {
+        const unityShell = document.getElementById('unity-dashboard-shell');
+        showUnityPageLayer(unityRoot, nonUnityRoot);
 
-        // 第一次进入 eco 页，才创建骨架
-        if (!ecoShell) {
-            // 如果 Unity iframe 之前停在 parking，或者已经存在，先保持住它
-            moveUnityFrameToParking();
-
-            // 只创建一次 eco 壳
-            pageRoot.innerHTML = renderEcoShell(currentPage);
+        // 第一次进入Unity页面，才创建骨架
+        if (!unityShell) {
+            // 只创建一次前三页共用的Unity壳
+            unityRoot.innerHTML = renderUnityDashboardShell(currentPage);
         }
 
-        // 后续每次刷新，只更新局部数据区域
-        updateEcoLiveRegions(currentPage, shared);
+        // 后续每次切页/刷新，只更新局部数据区域
+        updateUnityDashboardLiveRegions(currentPage, shared);
 
         // 再把 Unity iframe 挂回固定槽位
         mountUnityFrameIfNeeded();
 
     } else {
-        // 非 eco 页仍然正常整页渲染
-        // 但先把 Unity iframe 挪到 parking，避免被 pageRoot.innerHTML 销毁
-        moveUnityFrameToParking();
+        // 非Unity页仍然正常整页渲染
+        // Unity层只隐藏不销毁，避免 iframe 因移动父节点而重新加载
+        showNonUnityPageLayer(unityRoot, nonUnityRoot);
 
-        pageRoot.innerHTML = renderPage(currentPage, shared);
-
-        // 如果当前也是Unity页面（safe/product），把同一个Unity iframe挂回当前页面槽位
-        mountUnityFrameIfNeeded();
+        nonUnityRoot.innerHTML = renderPage(currentPage, shared);
     }
 
     // tab 点击
