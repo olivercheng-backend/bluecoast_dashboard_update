@@ -1,12 +1,29 @@
     const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
     // const REFRESH_INTERVAL_MS = 0.2 * 60 * 10;
     const state = {data: null, activeTab: 'eco'};
-    // Unity 内部右上角切换按钮，按 1920x1080 设计稿估算的位置
-    // 后面如果点不准，只需要微调这两个比例
-    const UNITY_SWITCH_POINT = {
-      nx: 0.741324, ny: 0.028906
+    // Unity页面范围：前三页共用同一个Unity动画实例，切换页面时只移动iframe，不重新加载
+    const UNITY_PAGE_IDS = ['eco', 'safe', 'product'];
+
+    // Unity视角切换坐标配置：每个页面保留独立配置，后续某一页点位不准时只改对应页面
+    const UNITY_SWITCH_POINTS = {
+      eco: { nx: 0.741324, ny: 0.028906 },
+      safe: { nx: 0.741324, ny: 0.028906 },
+      product: { nx: 0.741324, ny: 0.028906 }
     };
+
+    // Unity默认切换坐标：当页面未单独配置时作为兜底点位
+    const UNITY_SWITCH_POINT = UNITY_SWITCH_POINTS.eco;
     const UNITY_DESIGN_SIZE = { width: 1920, height: 1080 };
+
+// 判断当前页面是否需要挂载Unity动画
+function isUnityPage(tabId = state.activeTab) {
+    return UNITY_PAGE_IDS.includes(tabId);
+}
+
+// 获取当前页面对应的Unity模拟点击点位
+function getUnitySwitchPoint(tabId = state.activeTab) {
+    return UNITY_SWITCH_POINTS[tabId] || UNITY_SWITCH_POINT;
+}
 
 window.__unityDebug = {
     enabled: false,
@@ -109,7 +126,7 @@ function recordUnityPoint(e) {
 
     window.__unityDebug.lastPoint = { nx, ny, ux, uy };
 
-    const snippet = `const UNITY_SWITCH_POINT = { nx: ${nx.toFixed(6)}, ny: ${ny.toFixed(6)} };`;
+    const snippet = `${state.activeTab}: { nx: ${nx.toFixed(6)}, ny: ${ny.toFixed(6)} },`;
 
     navigator.clipboard?.writeText(snippet).catch(() => {});
 
@@ -124,7 +141,7 @@ y = ${uy.toFixed(1)}
 nx = ${nx.toFixed(6)}
 ny = ${ny.toFixed(6)}
 
-把下面这行替换掉原来的 UNITY_SWITCH_POINT：
+把下面这行替换掉 UNITY_SWITCH_POINTS 里当前页面对应配置：
 ${snippet}`
     );
 }
@@ -248,8 +265,8 @@ async function waitForUnityReady(maxTries = 15, interval = 120) {
 }
 
 // 自动：露顶 -> 点击内层切换按钮 -> 恢复裁切
-async function autoSwitchUnityView(point = UNITY_SWITCH_POINT) {
-    if (state.activeTab !== 'eco') return false;
+async function autoSwitchUnityView(point = getUnitySwitchPoint()) {
+    if (!isUnityPage()) return false;
     if (unityAutoSwitching) return false;
 
     unityAutoSwitching = true;
@@ -374,7 +391,7 @@ function dispatchUnityCanvasClick(nx, ny) {
     return true;
 }
 
-    async function triggerUnitySwitchFromOuterGear(point = UNITY_SWITCH_POINT) {
+    async function triggerUnitySwitchFromOuterGear(point = getUnitySwitchPoint()) {
     return autoSwitchUnityView(point);
 }
 
@@ -948,7 +965,7 @@ function formatOverviewMetric(item) {
           <div class="center-wrap">
    <div class="center-side stack">${page.centerLeft.map(renderPanel).join('')}</div>
             ${
-            state.activeTab === 'eco'
+            isUnityPage()
                 ? `
         <section id="unity-scene-slot" class="scene-panel unity-scene"></section>
         `
@@ -1161,9 +1178,9 @@ function moveUnityFrameToParking() {
         parking.appendChild(unityPersistentFrame);
     }
 }
-// 如果当前是 eco 页，再把 Unity iframe 挂回占位槽
+// Unity挂载函数：前三页共用同一个iframe，只移动位置，不重新加载Unity
 function mountUnityFrameIfNeeded() {
-    if (state.activeTab !== 'eco') return;
+    if (!isUnityPage()) return;
 
     const slot = document.getElementById('unity-scene-slot');
     if (!slot) return;
@@ -1236,6 +1253,9 @@ function mountUnityFrameIfNeeded() {
         moveUnityFrameToParking();
 
         pageRoot.innerHTML = renderPage(currentPage, shared);
+
+        // 如果当前也是Unity页面（safe/product），把同一个Unity iframe挂回当前页面槽位
+        mountUnityFrameIfNeeded();
     }
 
     // tab 点击
@@ -1247,13 +1267,13 @@ function mountUnityFrameIfNeeded() {
         };
     });
 
-        // 只有 eco 页有这个切换功能，其他页不显示齿轮按钮
+        // Unity切换按钮：前三页都保留模拟点击切换视角能力
         const gearBtn = document.querySelector('[data-action="unity-switch"]');
         if (gearBtn) {
             gearBtn.onclick = async () => {
-                if (state.activeTab !== 'eco') return;
+                if (!isUnityPage()) return;
 
-                const point = UNITY_SWITCH_POINT;
+                const point = getUnitySwitchPoint();
         console.log('[Unity外层] 开始自动切换，point =', point);
 
         // 防止连点
@@ -1272,7 +1292,7 @@ function mountUnityFrameIfNeeded() {
     };
 }
 
-    if (state.activeTab === 'eco') {
+    if (isUnityPage()) {
         bootUnityDebugBridge();
     }
 }
