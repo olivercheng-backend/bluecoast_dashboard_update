@@ -97,6 +97,7 @@
             justify-content: center;
             gap: 12px;
             flex-wrap: nowrap;
+            transform: translateX(150px);
         }
 
         .tab {
