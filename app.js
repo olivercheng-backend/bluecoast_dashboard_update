@@ -1,6 +1,8 @@
     const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
     // const REFRESH_INTERVAL_MS = 0.2 * 60 * 10;
     const state = {data: null, activeTab: 'eco'};
+    // 顶部导航显示范围：只在导航栏展示前三页按钮，页面数据本身不删除
+    const VISIBLE_NAV_IDS = ['eco', 'safe', 'product'];
     // Unity页面范围：前三页共用同一个Unity动画实例，切换页面时只移动iframe，不重新加载
     const UNITY_PAGE_IDS = ['eco', 'safe', 'product'];
 
@@ -1291,8 +1293,9 @@ function mountUnityFrameIfNeeded() {
     const tabsRoot = document.getElementById('tabs-root');
     const metaText = document.querySelector('.meta-text');
 
-    // 先更新顶部 tabs
+    // 先更新顶部 tabs：只渲染前三页按钮，并沿用现有居中布局
     tabsRoot.innerHTML = navigation
+        .filter(item => VISIBLE_NAV_IDS.includes(item.id))
         .map(item => `<div class="tab ${item.id === state.activeTab ? 'active' : ''}" data-tab="${item.id}">${item.name}</div>`)
         .join('');
 
