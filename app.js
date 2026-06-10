@@ -600,6 +600,16 @@ function formatOverviewMetric(item) {
         }).join('')}</div></div></section>`;
     }
 
+    // 重大危险源表格数据：复用左侧图形模块的数据，保证左右两处展示一致
+    function buildHazardTableRows(items) {
+        const safeItems = Array.isArray(items) ? items : [];
+        return safeItems.map((item, index) => [
+            String(index + 1),
+            item.name || '',
+            Number(item.value || 0).toFixed(2)
+        ]);
+    }
+
     /**
      * 行状态判断函数 —— 后续改判断标准只需修改这里
      *
@@ -642,6 +652,21 @@ function formatOverviewMetric(item) {
             return `<tr>${safeColumns.map((_, index) => `<td style="color:${rowColor}">${row[index] ?? ''}</td>`).join('')}</tr>`;
 
         }).join('')}</tbody></table></div></div></section>`;
+    }
+
+    // Unity前三页右侧表格：在设备运载情况和气体检测之间插入重大危险源表格
+    function renderUnityRightPanels(page, shared) {
+        const panels = Array.isArray(page.rightPanels) ? page.rightPanels : [];
+        const hazardTable = renderStatusTable(
+            '重大危险源',
+            buildHazardTableRows(shared.hazards),
+            null,
+            ['序号', '危险源名称', '数值'],
+            'stretch-table'
+        );
+        const firstPanel = panels[0] ? renderPanel(panels[0]) : '';
+        const restPanels = panels.slice(1).map(renderPanel).join('');
+        return `${firstPanel}${hazardTable}${restPanels}`;
     }
 
     // function renderOverviewKpi(panel) {
@@ -1062,7 +1087,7 @@ function renderUnityDashboardShell(page) {
         : 'right-stack stack';
 
     return `
-    <div id="unity-dashboard-shell" class="main dashboard-mode">
+    <div id="unity-dashboard-shell" class="main dashboard-mode unity-dashboard-mode">
       <div id="unity-left-column" class="${leftColumnClass}">
         <div id="unity-left-image-slot" style="display:contents"></div>
         <div id="unity-hazard-slot" style="display:contents"></div>
@@ -1074,9 +1099,8 @@ function renderUnityDashboardShell(page) {
         <section id="unity-scene-slot" class="scene-panel unity-scene"></section>
       </div>
 
-      <div class="right-wrap">
+      <div class="right-wrap unity-right-wrap">
         <div id="unity-right-panels-slot" class="${rightStackClass}"></div>
-        <div id="unity-video-slot"></div>
       </div>
     </div>`;
 }
@@ -1089,7 +1113,6 @@ function updateUnityDashboardLiveRegions(page, shared) {
     const gasSlot = document.getElementById('unity-gas-slot');
     const centerLeftSlot = document.getElementById('unity-center-left-slot');
     const rightPanelsSlot = document.getElementById('unity-right-panels-slot');
-    const videoSlot = document.getElementById('unity-video-slot');
 
     if (leftColumn) {
         leftColumn.className = page.layout === 'eco-optimized'
@@ -1120,11 +1143,7 @@ function updateUnityDashboardLiveRegions(page, shared) {
     }
 
     if (rightPanelsSlot) {
-        rightPanelsSlot.innerHTML = (page.rightPanels || []).map(renderPanel).join('');
-    }
-
-    if (videoSlot) {
-        videoSlot.innerHTML = renderVideoStrip();
+        rightPanelsSlot.innerHTML = renderUnityRightPanels(page, shared);
     }
 
     // Unity 只挂回去，不重建

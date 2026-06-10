@@ -175,6 +175,11 @@
             height: calc(1080px - 58px);
         }
 
+        /* Unity前三页布局：删除监控视频后，右侧只保留表格列，中间Unity区域向右填充 */
+        .main.dashboard-mode.unity-dashboard-mode {
+            grid-template-columns: 318px minmax(0, 1fr) 260px;
+        }
+
         .main.gallery-mode,
         .main.dual-gallery-mode {
             display: grid;
@@ -313,6 +318,11 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr) 260px;
             gap: 12px;
+        }
+
+        /* Unity前三页右侧栏：不再预留监控视频列 */
+        .right-wrap.unity-right-wrap {
+            grid-template-columns: minmax(0, 1fr);
         }
 
         .right-stack {
@@ -1272,8 +1282,16 @@
                 grid-template-columns: 294px minmax(0, 1fr) 478px;
             }
 
+            .main.dashboard-mode.unity-dashboard-mode {
+                grid-template-columns: 294px minmax(0, 1fr) 238px;
+            }
+
             .right-wrap {
                 grid-template-columns: minmax(0, 1.2fr) 180px;
+            }
+
+            .right-wrap.unity-right-wrap {
+                grid-template-columns: minmax(0, 1fr);
             }
 
             .video-strip {
