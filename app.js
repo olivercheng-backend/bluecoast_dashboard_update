@@ -662,7 +662,7 @@ function formatOverviewMetric(item) {
             buildHazardTableRows(shared.hazards),
             null,
             ['序号', '危险源名称', '数值'],
-            'stretch-table'
+            'stretch-table hazard-table'
         );
         const firstPanel = panels[0] ? renderPanel(panels[0]) : '';
         const restPanels = panels.slice(1).map(renderPanel).join('');

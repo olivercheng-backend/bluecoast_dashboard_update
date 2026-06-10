@@ -833,6 +833,32 @@
             text-align: right;
         }
 
+        /* 重大危险源表格：危险源名称较长，允许名称列自动换行完整显示 */
+        .hazard-table .table th,
+        .hazard-table .table td {
+            padding-left: 4px;
+            padding-right: 4px;
+            line-height: 1.35;
+        }
+
+        .hazard-table .table td:first-child,
+        .hazard-table .table th:first-child {
+            width: 32px;
+        }
+
+        .hazard-table .table td:nth-child(2),
+        .hazard-table .table th:nth-child(2) {
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            word-break: break-all;
+        }
+
+        .hazard-table .table td:last-child,
+        .hazard-table .table th:last-child {
+            width: 58px;
+        }
+
         .chart-box {
             height: 164px;
         }
