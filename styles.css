@@ -330,7 +330,9 @@
         }
 
         .eco-right-stack {
-            grid-template-rows: repeat(2, minmax(0, 1fr)); height: 100%;
+            /* 第一页右侧表格布局：压缩顶部设备表高度，让下方表格整体上移 */
+            grid-template-rows: 260px 350px minmax(0, 1fr);
+            height: 100%;
         }
 
         .scene-panel {
