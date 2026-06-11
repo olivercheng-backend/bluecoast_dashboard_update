@@ -660,7 +660,7 @@ function formatOverviewMetric(item) {
         const hazardTable = renderStatusTable(
             '重大危险源',
             buildHazardTableRows(shared.hazards),
-           ['正常', '异常'],  //后端逻辑还没写
+             null, //后端逻辑还没写
             ['序号', '危险源名称', '数值'],
             'stretch-table hazard-table'
         );
