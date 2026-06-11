@@ -409,12 +409,11 @@ function dispatchUnityCanvasClick(nx, ny) {
         return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
     }
 
-    // 更新时间显示
+    // 更新时间显示：顶部只保留当前时间，不显示温湿度、风向和天气图标
     function updateTimeDisplay() {
         const timeElement = document.querySelector('.meta-text');
         if (timeElement && state.data) {
-            const meta = state.data.meta;
-            timeElement.innerHTML = `${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}`;
+            timeElement.innerHTML = getCurrentTime();
         }
     }
 
@@ -1189,7 +1188,6 @@ function ensureAppShell() {
         <div class="brand-wrap"><div class="brand">澳森特钢9号制氧厂智慧大屏</div></div>
         <div class="tabs" id="tabs-root"></div>
         <div class="meta">
-          <span class="weather-icon">☁️</span>
           <div class="meta-text"></div>
           <div class="gear" data-action="unity-switch" title="切换Unity视角">⚙️</div>
         </div>
@@ -1318,9 +1316,9 @@ function mountUnityFrameIfNeeded() {
         .map(item => `<div class="tab ${item.id === state.activeTab ? 'active' : ''}" data-tab="${item.id}">${item.name}</div>`)
         .join('');
 
-    // 再更新时间天气
+    // 再更新时间：顶部只保留当前时间
     if (metaText) {
-        metaText.innerHTML = `${meta.weather.temp}°C ${meta.weather.wind} / 湿度${meta.weather.humidity}%<br>${getCurrentTime()}`;
+        metaText.innerHTML = getCurrentTime();
     }
 
     // =========================
