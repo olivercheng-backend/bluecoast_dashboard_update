@@ -653,7 +653,7 @@ function formatOverviewMetric(item) {
         }).join('')}</tbody></table></div></div></section>`;
     }
 
-    // Unity前三页右侧表格：在设备运载情况和气体检测之间插入重大危险源表格
+    // Unity前三页右侧表格：第一页可配置独立的中间表格，其他页面继续显示重大危险源
     function renderUnityRightPanels(page, shared) {
         const panels = Array.isArray(page.rightPanels) ? page.rightPanels : [];
         const hazardTable = renderStatusTable(
@@ -663,9 +663,13 @@ function formatOverviewMetric(item) {
             ['序号', '危险源名称', '数值'],
             'stretch-table hazard-table'
         );
+        // 第一页右侧中间表格：存在专属配置时替换重大危险源，不影响左侧危险源图示
+        const middlePanel = page.rightMiddlePanel
+            ? renderPanel(page.rightMiddlePanel)
+            : hazardTable;
         const firstPanel = panels[0] ? renderPanel(panels[0]) : '';
         const restPanels = panels.slice(1).map(renderPanel).join('');
-        return `${firstPanel}${hazardTable}${restPanels}`;
+        return `${firstPanel}${middlePanel}${restPanels}`;
     }
 
     // function renderOverviewKpi(panel) {

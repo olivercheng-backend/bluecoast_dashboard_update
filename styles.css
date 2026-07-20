@@ -863,6 +863,31 @@
             width: 58px;
         }
 
+        /* 空压机震动数据表：压缩序号与振幅列，为完整设备名称预留更多宽度 */
+        .compressor-vibration-table .table th,
+        .compressor-vibration-table .table td {
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+        .compressor-vibration-table .table td:first-child,
+        .compressor-vibration-table .table th:first-child {
+            width: 34px;
+        }
+
+        /* 震动项名称列：取消省略号，完整展示“空压机排气侧轴X”等内容 */
+        .compressor-vibration-table .table td:nth-child(2),
+        .compressor-vibration-table .table th:nth-child(2) {
+            white-space: nowrap;
+            overflow: visible;
+            text-overflow: clip;
+        }
+
+        .compressor-vibration-table .table td:last-child,
+        .compressor-vibration-table .table th:last-child {
+            width: 72px;
+        }
+
         .chart-box {
             height: 164px;
         }
